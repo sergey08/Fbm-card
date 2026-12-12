@@ -34,6 +34,7 @@ const FBM_TEAM_CONTENT_STYLES = `
       .fbm-shot-mark{position:absolute;transform:translate(-50%,-50%);font-size:1.05rem;font-weight:700;line-height:1;z-index:1}
       .fbm-shot-local{color:#268bdf}
       .fbm-shot-away{color:#e98316}
+      .fbm-venue-link{color:var(--primary-color);text-decoration:underline}
       .fbm-fixture-list{display:grid;gap:9px;margin-top:10px}
       .fbm-fixture{border:1px solid var(--divider-color,#ddd);border-radius:12px;padding:11px;background:var(--card-background-color,#fff)}
       .fbm-fixture-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:9px}
@@ -287,11 +288,26 @@ function renderFBMFixtures(view, card, matches, resolveTeam, crests, {agenda = f
     teams.append(view._element("strong", score, "fbm-fixture-score"));
     teams.append(teamLabel(match.visitante || "Visitante sin indicar", match.img_visitante || view._apkCrestUrl(match.escudo_visitante), "away"));
     box.append(teams);
-    const details = agenda
-      ? [match.hora || (match.played ? "" : "Hora por confirmar"), match.campo || match.direccion]
-          .filter(Boolean).join(" · ")
-      : match.campo;
-    if (details) box.append(view._element("p", details, "fbm-player-caption"));
+    const time = agenda ? match.hora || (match.played ? "" : "Hora por confirmar") : "";
+    const venue = typeof match.campo === "string" ? match.campo.trim() : "";
+    const address = typeof match.direccion === "string" ? match.direccion.trim() : "";
+    const location = venue || address;
+    if (time || location) {
+      const details = view._element("p", time, "fbm-player-caption");
+      if (location) {
+        const query = [venue, address && address !== venue ? address : ""].filter(Boolean).join(", ");
+        const maps = new URL("https://www.google.com/maps/search/?api=1");
+        maps.searchParams.set("query", query);
+        const link = view._element("a", location, "fbm-venue-link");
+        link.href = maps.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.setAttribute("aria-label", "Ver en Google Maps: " + location);
+        if (time) details.append(" · ");
+        details.append(link);
+      }
+      box.append(details);
+    }
     if (score !== "vs" && typeof match.id === "string" && match.id && view._hass?.callWS) {
       renderFBMShotMap(view, box, match);
     }
