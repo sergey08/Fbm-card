@@ -137,10 +137,19 @@ test("agenda opens on the next matchday and navigates past and future",()=>{
     upcoming:[match(6,"2026-11-22"), match(7,"2026-11-29")]
   }]}}}};
   const contains=text=>walk(c.shadowRoot,x=>x.textContent===text).length>0;
-  const arrow=name=>walk(c.shadowRoot,x=>x.attributes["aria-label"]===name)[0];
+  const arrow=name=>walk(c.shadowRoot,x=>x.attributes?.["aria-label"]===name)[0];
   assert.ok(contains("Jornada 6"));
-  assert.ok(contains("10:30 · Pabellón"));
-  assert.equal(contains("10:30 · Pabellón · Calle 9"),false);
+  const caption = walk(c.shadowRoot, x => x.tagName === "p" && x.textContent === "10:30")[0];
+  assert.ok(caption);
+  assert.equal(caption.children.length, 2);
+  const [separator, venue] = caption.children;
+  assert.equal(separator, " · ");
+  assert.equal(venue.tagName, "a");
+  assert.equal(venue.textContent, "Pabellón");
+  const maps = new URL(venue.href);
+  assert.equal(maps.origin + maps.pathname, "https://www.google.com/maps/search/");
+  assert.equal(maps.searchParams.get("api"), "1");
+  assert.equal(maps.searchParams.get("query"), "Pabellón, Calle 9");
   assert.equal(contains("42 – 39"),false);
   arrow("Jornada anterior").listeners.click();
   assert.ok(contains("Jornada 5"));
