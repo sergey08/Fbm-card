@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.22 — Español
+
+- Pulsa el nombre del campo en la agenda, los próximos partidos o los resultados para abrir Google Maps.
+- La búsqueda incluye la dirección cuando la FBM la proporciona. Si falta el nombre del campo, puedes pulsar la dirección.
+
 ## v0.2.21 — Español
 
 - Distribución de la integración y tarjeta mediante `fbm.zip` en Marketplace, con contador público de descargas de GitHub y sin telemetría.
