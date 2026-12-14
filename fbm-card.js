@@ -15,8 +15,13 @@ const FBM_TEAM_CONTENT_STYLES = `
       .fbm-closed{padding:9px 10px;border-left:3px solid var(--primary-color);font-weight:600;line-height:1.45;background:var(--secondary-background-color)}
       .fbm-events{margin-top:6px;overflow-wrap:anywhere}
       .fbm-event{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.84rem;padding:8px 2px;border-top:1px solid var(--divider-color);font-variant-numeric:tabular-nums}
-      .fbm-event small{display:block;color:var(--secondary-text-color);overflow-wrap:anywhere}
-      .fbm-event strong{white-space:nowrap}
+      .fbm-event[data-side="local"]{--team-color:color-mix(in srgb,#1685ff 65%,var(--primary-text-color))}
+      .fbm-event[data-side="visitante"]{--team-color:color-mix(in srgb,#ff4545 65%,var(--primary-text-color))}
+      .fbm-event[data-side]{color:var(--team-color);border-inline-start:3px solid var(--team-color);padding-inline-start:6px}
+      .fbm-event small{display:block;overflow-wrap:anywhere}
+      .fbm-event strong{white-space:nowrap;color:var(--primary-text-color)}
+      .fbm-score-up{background:var(--team-color);color:var(--card-background-color,#fff);padding:2px 4px;border-radius:5px;font-weight:800}
+
       .fbm-points-chart{margin-top:12px}
       .fbm-points-scroll{overflow-x:auto;padding:4px;border:1px solid var(--divider-color,#888);border-radius:12px}
       .fbm-points-bars{display:flex;gap:8px;min-width:min-content;padding:6px}
@@ -327,6 +332,16 @@ function renderFBMTimeline(view, timeline, match, events) {
   const notice = () => view._element("p", "Marcador cerrado · " + final.join("–") +
     " · Periodo " + closing.period + " · " + clockLabel(closing.clock) +
     " · " + Math.abs(final[0] - final[1]) + " de diferencia", "fbm-closed");
+  // Count across the whole game before filtering by period.
+  const fouls = new Map();
+  const foulNumber = new Map();
+  for (const event of events) {
+    if (event.action !== "FALTA-COMETIDA" || !event.side || !/^\d+$/.test(event.number)) continue;
+    const player = event.side + ":" + event.number;
+    const count = (fouls.get(player) || 0) + 1;
+    fouls.set(player, count);
+    foulNumber.set(event, count);
+  }
   const draw = () => {
     list.replaceChildren();
     const selected = filter.value === "all" ? events : events.filter(e => e.period === Number(filter.value));
@@ -339,14 +354,25 @@ function renderFBMTimeline(view, timeline, match, events) {
         list.append(view._element("h4", "Periodo " + period));
       }
       const row = view._element("div", "", "fbm-event");
-      const action = view._element("div", labels[event.action] || event.action.replaceAll("-", " "));
+      if (event.side) row.setAttribute("data-side", event.side);
+      const label = labels[event.action] || event.action.replaceAll("-", " ");
+      const count = foulNumber.get(event);
+      const action = view._element("div", count ? label + " (" + count + ")" : label);
       const team = event.side === "local" ? match.local : event.side === "visitante" ? match.visitante : "";
       const player = [event.number && "#" + event.number, event.name].filter(Boolean).join(" ");
       const detail = [team, player].filter(Boolean).join(" · ");
       if (detail) action.append(view._element("small", detail));
       const clock = clockLabel(event.clock);
-      row.append(view._element("span", clock || "—"), action,
-        view._element("strong", verified ? event.score?.join("–") || "" : ""));
+      const score = view._element("strong");
+      if (verified && event.score) {
+        const scorer = /^CANASTA-[123]P$/.test(event.action) ? event.side : null;
+        score.append(
+          view._element("span", String(event.score[0]), scorer === "local" ? "fbm-score-up" : ""),
+          view._element("span", "–"),
+          view._element("span", String(event.score[1]), scorer === "visitante" ? "fbm-score-up" : "")
+        );
+      }
+      row.append(view._element("span", clock), action, score);
       list.append(row);
       if (stopped && event === closing) list.append(notice());
     }
