@@ -12,7 +12,7 @@ const FBM_TEAM_CONTENT_STYLES = `
       .fbm-match-actions .fbm-action[aria-expanded=true]{outline:1px solid var(--primary-color);color:var(--primary-color)}
       .fbm-timeline{margin-top:10px;text-align:left}
       .fbm-timeline select{padding:6px;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:7px}
-      .fbm-events{max-height:340px;overflow:auto;margin-top:6px}
+      .fbm-events{margin-top:6px;overflow-wrap:anywhere}
       .fbm-event{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.84rem;padding:8px 2px;border-top:1px solid var(--divider-color);font-variant-numeric:tabular-nums}
       .fbm-event small{display:block;color:var(--secondary-text-color);overflow-wrap:anywhere}
       .fbm-event strong{white-space:nowrap}
@@ -296,6 +296,7 @@ function renderFBMTimeline(view, timeline, match, events) {
     "TIRO1-FALLADO": "Tiro libre fallado", "TIRO2-FALLADO": "Tiro de dos fallado",
     "TIRO3-FALLADO": "Triple fallado", "1-TIRO-LIBRE": "Un tiro libre",
     "2-TIROS-LIBRES": "Dos tiros libres", "3-TIROS-LIBRES": "Tres tiros libres",
+    "TIEMPO-MUERTO-SOLICITADO": "Tiempo muerto solicitado", "TIEMPO-MUERTO-CANCELADO": "Tiempo muerto cancelado",
     "INICIO-PERIODO": "Inicio del periodo", "FINAL-PERIODO": "Fin del periodo",
     "INICIO-PARTIDO": "Inicio del partido", "FINAL-PARTIDO": "Fin del partido"
   };
@@ -309,25 +310,38 @@ function renderFBMTimeline(view, timeline, match, events) {
     option.value = String(period);
     filter.append(option);
   }
+  const all = view._element("option", "Partido completo");
+  all.value = "all";
+  filter.append(all);
   filter.value = String(periods[0]);
+  const summary = view._element("p", "", "fbm-player-caption");
+  const final = events[events.length - 1].score;
+  const verified = final && final[0] === match.marcador.local && final[1] === match.marcador.visitante;
   const draw = () => {
     list.replaceChildren();
-    for (const event of events) {
-      if (event.period !== Number(filter.value)) continue;
+    const selected = filter.value === "all" ? events : events.filter(e => e.period === Number(filter.value));
+    summary.textContent = selected.length + " acciones" + (verified ? "" : " · Marcador parcial sin verificar");
+    let period;
+    for (const event of selected) {
+      if (filter.value === "all" && period !== event.period) {
+        period = event.period;
+        list.append(view._element("h4", "Periodo " + period));
+      }
       const row = view._element("div", "", "fbm-event");
       const action = view._element("div", labels[event.action] || event.action.replaceAll("-", " "));
       const team = event.side === "local" ? match.local : event.side === "visitante" ? match.visitante : "";
       const player = [event.number && "#" + event.number, event.name].filter(Boolean).join(" ");
       const detail = [team, player].filter(Boolean).join(" · ");
       if (detail) action.append(view._element("small", detail));
-      row.append(view._element("span", event.clock || "—"), action,
-        view._element("strong", event.score?.join("–") || ""));
+      const clock = event.clock?.replace(/^00:(?=\d\d:)/, "").replace(/[.,]0+$/, "");
+      row.append(view._element("span", clock || "—"), action,
+        view._element("strong", verified ? event.score?.join("–") || "" : ""));
       list.append(row);
     }
     list.scrollTop = 0;
   };
   filter.addEventListener("change", draw);
-  timeline.replaceChildren(filter, list);
+  timeline.replaceChildren(filter, summary, list);
   draw();
 }
 
