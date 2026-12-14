@@ -1,0 +1,10 @@
+diagnostico_historial:
+  name: Diagnóstico del historial de partido
+  description: Comprueba la disponibilidad de acciones por periodo en un partido terminado de un grupo seguido. Requiere permisos de administración.
+  fields:
+    partido:
+      name: Identificador de partido
+      description: Identificador oficial del partido con resultado archivado.
+      required: true
+      selector:
+        text:
