@@ -9,6 +9,7 @@ from urllib.request import Request
 from .device_protocol import open_request
 
 SHOT_MAP_URL = "https://appaficionfbm.gesdeportiva.es/v2/envivo/mapa-de-tiro.ashx"
+HISTORY_URL = "https://appaficionfbm.gesdeportiva.es/v2/envivo/partido.ashx"
 MAX_RESPONSE_BYTES = 1024 * 1024
 
 
@@ -17,28 +18,37 @@ class ShotMapError(ValueError):
 
 
 def post_shot_map(device_id: str, key: str, match_id: str) -> dict:
+    return normalize_shot_map(_post_match(SHOT_MAP_URL, device_id, key, match_id))
+
+
+def post_history_probe(device_id: str, key: str, match_id: str) -> dict:
+    from .match_history import summarize_history
+    return summarize_history(_post_match(HISTORY_URL, device_id, key, match_id))
+
+
+def _post_match(url, device_id, key, match_id):
     fields = {"id_dispositivo": device_id, "key": key, "id_partido": match_id}
     if any(not isinstance(value, str) or not value.strip() for value in fields.values()):
         raise ShotMapError("Faltan datos de sesión o partido.")
     request = Request(
-        SHOT_MAP_URL, data=urlencode(fields).encode(), method="POST",
+        url, data=urlencode(fields).encode(), method="POST",
         headers={"Content-Type": "application/x-www-form-urlencoded",
                  "User-Agent": "FBMCard-DEV/0.1"},
     )
     try:
         with open_request(request, timeout=12) as response:
             if response.status != 200:
-                raise ShotMapError("Respuesta HTTP del mapa de tiro no válida.")
+                raise ShotMapError("Respuesta HTTP del partido no válida.")
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except (URLError, OSError):
-        raise ShotMapError("No se pudo consultar el mapa de tiro en FBM.") from None
+        raise ShotMapError("No se pudo consultar el partido en FBM.") from None
     if len(raw) > MAX_RESPONSE_BYTES:
-        raise ShotMapError("Respuesta del mapa de tiro demasiado grande.")
+        raise ShotMapError("Respuesta del partido demasiado grande.")
     try:
         payload = json.loads(raw)
     except ValueError:
-        raise ShotMapError("JSON del mapa de tiro no válido.") from None
-    return normalize_shot_map(payload)
+        raise ShotMapError("JSON del partido no válido.") from None
+    return payload
 
 
 def _coordinate(value: str | int | float) -> float:
@@ -52,7 +62,7 @@ def normalize_shot_map(payload: object) -> dict:
         raise ShotMapError("FBM no ha facilitado el mapa de tiro.")
     shot_map = payload.get("mapadetiro")
     if not isinstance(shot_map, dict) or not isinstance(shot_map.get("tiros"), list):
-        raise ShotMapError("Estructura del mapa de tiro no válida.")
+        raise ShotMapError("Estructura del partido no válida.")
     names = {}
     for local, field in ((True, "jugadoreslocales"), (False, "jugadoresvisitantes")):
         roster = shot_map.get(field)
