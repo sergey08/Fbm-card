@@ -271,3 +271,22 @@ test("marcador cerrado al cruzar 50 en minibasket y aviso en periodos posteriore
   render(view, panel, {marcador:{local:68,visitante:17}}, events.slice(0,2));
   assert.equal(notices().length, 0);
 });
+
+test("faltas por equipo y dorsal entre periodos y tanteo destacado", () => {
+  const panel = new E("div");
+  const render = vm.runInNewContext(source.slice(source.indexOf("function renderFBMTimeline("),
+    source.indexOf("function renderFBMFixtures(")) + "\nrenderFBMTimeline");
+  const foul = {period:1, action:"FALTA-COMETIDA", side:"local", number:"0", score:[0,0]};
+  render(card(), panel, {local:"A", visitante:"B", marcador:{local:2,visitante:3}}, [
+    foul, {...foul, period:2, side:"visitante"}, {...foul, period:2},
+    {period:2, action:"CANASTA-2P", side:"local", score:[2,0]},
+    {period:2, action:"CANASTA-3P", side:"visitante", score:[2,3]}
+  ]);
+  panel.children[0].value="2";
+  panel.children[0].listeners.change();
+  const rows = walk(panel, x=>x.className==="fbm-event");
+  assert.equal(rows[0].attributes["data-side"], "visitante");
+  assert.equal(rows[0].children[1].textContent, "Falta cometida (1)");
+  assert.equal(rows[1].children[1].textContent, "Falta cometida (2)");
+  assert.deepEqual(walk(panel, x=>x.className==="fbm-score-up").map(x=>x.textContent), ["2","3"]);
+});
