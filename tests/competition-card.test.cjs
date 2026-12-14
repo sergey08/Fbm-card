@@ -242,6 +242,9 @@ test("recent results share the blue scoreboard and archived crests",async()=>{
   timeline.children[0].value="2";
   timeline.children[0].listeners.change();
   assert.ok(walk(timeline, x=>x.textContent==="Canasta +2").length);
+  timeline.children[0].value="all";
+  timeline.children[0].listeners.change();
+  assert.equal(walk(timeline, x=>x.className==="fbm-event").length, 2);
   await button.listeners.click();
   assert.equal(timeline.hidden, true);
   await button.listeners.click();
