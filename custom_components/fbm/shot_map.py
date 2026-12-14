@@ -21,6 +21,11 @@ def post_shot_map(device_id: str, key: str, match_id: str) -> dict:
     return normalize_shot_map(_post_match(SHOT_MAP_URL, device_id, key, match_id))
 
 
+def post_timeline(device_id: str, key: str, match_id: str) -> dict:
+    from .match_history import match_timeline
+    return match_timeline(_post_match(HISTORY_URL, device_id, key, match_id))
+
+
 def post_history_probe(device_id: str, key: str, match_id: str) -> dict:
     from .match_history import summarize_history
     return summarize_history(_post_match(HISTORY_URL, device_id, key, match_id))
