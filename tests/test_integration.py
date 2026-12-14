@@ -24,7 +24,9 @@ module("homeassistant.components")
 module("homeassistant.components.http", StaticPathConfig=lambda *a, **kw: (a, kw))
 module("homeassistant.components.lovelace")
 module("homeassistant.components.lovelace.const", DOMAIN="lovelace")
-module("homeassistant.core", HomeAssistant=object, callback=lambda fn: fn)
+module("homeassistant.core", HomeAssistant=object, callback=lambda fn: fn,
+       SupportsResponse=types.SimpleNamespace(ONLY="only"))
+module("homeassistant.exceptions", HomeAssistantError=Exception)
 module("homeassistant.config_entries", ConfigEntry=object)
 module("homeassistant.helpers")
 module("homeassistant.helpers.storage", Store=MagicMock())
@@ -188,6 +190,8 @@ class ResourceTests(unittest.IsolatedAsyncioTestCase):
     async def test_card_static_path_is_served(self):
         self.hass.http.async_register_static_paths = AsyncMock()
         self.assertTrue(await fbm.async_setup(self.hass, {}))
+        self.hass.services.async_register.assert_any_call(
+            "fbm", "diagnostico_historial", unittest.mock.ANY, supports_response="only")
         self.hass.http.async_register_static_paths.assert_awaited_once()
         import json
 
