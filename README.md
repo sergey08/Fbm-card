@@ -4,7 +4,7 @@
 
 > **Proyecto comunitario no oficial.** No está afiliado, respaldado ni mantenido por la Federación de Baloncesto de Madrid (FBM).
 
-**Versión estable:** v0.2.22.
+**Versión estable:** v0.2.23.
 
 FBM Card combina una integración de Home Assistant y tarjetas Lovelace para consultar datos públicos de baloncesto FBM: equipos, competiciones, calendarios, resultados, clasificaciones, plantillas y estadísticas disponibles de jugadores. Está pensada para seguir varias competiciones sin descargar repetidamente datos que no han cambiado.
 
@@ -23,7 +23,7 @@ Al confirmar el seguimiento de una competición, se activa su sincronización au
 - Consultar cobertura por grupo: equipos, plantillas archivadas, jugadores con estadísticas completas, pendientes y porcentaje.
 - No inventar marcadores, estadísticas, fotografías ni datos ausentes. La disponibilidad depende de FBM.
 
-[Novedades de v0.2.22](RELEASE_0.2.22_NOTES.md) · [Histórico de versiones](docs/releases/)
+[Novedades de v0.2.23](RELEASE_0.2.23_NOTES.md) · [Histórico de versiones](docs/releases/)
 
 ### Seguir a un jugador
 
@@ -138,7 +138,15 @@ La entidad `sensor.competiciones` ofrece el atributo `coverage` con datos por gr
 
 ## Versiones
 
-- **v0.2.22 (estable):** pulsa el nombre del campo para abrir Google Maps con la dirección disponible en la FBM.
+- **v0.2.23 (estable) · Jugada a jugada**
+
+- Pulsa **Jugada a jugada** junto a **Mapa de tiro** en un partido finalizado para ver las acciones de un periodo o del partido completo.
+- El equipo local aparece en azul y el visitante en rojo. Cada canasta resalta la cifra que sube en el marcador acumulado.
+- Las faltas cometidas muestran el total personal hasta ese momento cuando hay equipo y dorsal numérico.
+- En partidos de seis periodos, la tarjeta deduce el cierre si la ventaja alcanza los 50 puntos y el marcador se mantiene hasta el final. El aviso indica el periodo, el reloj y el resultado.
+- Las jugadas se consultan al abrir el panel y dependen de la información publicada por la FBM.
+
+- **v0.2.22:** pulsa el nombre del campo para abrir Google Maps con la dirección disponible en la FBM.
 - **v0.2.21:** distribución de la integración y sus tarjetas mediante `fbm.zip` en Marketplace, sin telemetría ni cambios funcionales.
 
 - **v0.2.20 (estable):** gráfico interactivo de puntos por partido al final de la ficha de jugador.
