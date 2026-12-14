@@ -93,7 +93,17 @@ def register_history_probe(hass):
                                  supports_response=SupportsResponse.ONLY)
 
 
-def match_timeline(payload):
+def _remaining(clock):
+    parts = clock.replace(",", ".").split(":")
+    if len(parts) not in (2, 3):
+        return None
+    try:
+        return sum(float(part) * 60 ** i for i, part in enumerate(reversed(parts)))
+    except ValueError:
+        return None
+
+
+def match_timeline(payload, shot_map=None):
     """Return only sporting events. Keep unknown sides unassigned."""
     summary = summarize_history(payload)
     if summary["status"] in ("missing_history", "empty"):
@@ -119,6 +129,16 @@ def match_timeline(payload):
             if number and isinstance(name, str) and name.strip():
                 players.setdefault((side, number), set()).add(name.strip()[:100])
 
+    for side, field in (("local", "jugadoreslocales"), ("visitante", "jugadoresvisitantes")):
+        roster = (shot_map or {}).get(field)
+        if isinstance(roster, list):
+            for player in roster:
+                if isinstance(player, dict) and isinstance(player.get("nombre"), str):
+                    number = str(player.get("dorsal", "")).strip()
+                    name = player["nombre"].strip()
+                    if number and name:
+                        players.setdefault((side, number), set()).add(name[:100])
+
     events = []
     for row in rows:
         if not isinstance(row, dict):
@@ -142,7 +162,7 @@ def match_timeline(payload):
         score = [local, away] if all(type(n) is int and n >= 0 for n in (local, away)) else None
         events.append({"period": period, "action": action, "team": team,
                        "clock": clock if re.fullmatch(r"[0-9:.,]{1,16}", clock) else "",
-                       "number": number if re.fullmatch(r"[0-9]{1,3}", number) else "",
+                       "number": number if re.fullmatch(r"[0-9A-Za-z]{1,3}", number) else "",
                        "score": score, "order": row.get("autoincremental_id", row.get("autoincrementalId"))})
     if not events:
         raise ValueError("Acciones no interpretables")
@@ -150,15 +170,25 @@ def match_timeline(payload):
         events.sort(key=lambda e: (e["period"], e["order"]))
     elif events[0]["period"] > events[-1]["period"]:
         events.reverse()
-    previous = [0, 0]
-    for event in events:
-        score = event["score"]
-        if score and previous and event["action"] in ("CANASTA-1P", "CANASTA-2P", "CANASTA-3P"):
+    if all(_remaining(e["clock"]) is not None for e in events):
+        events.sort(key=lambda e: (e["period"], -_remaining(e["clock"])))
+
+    # Some FBM feeds count backwards from the final score on made shots.
+    values = {"CANASTA-1P": 1, "CANASTA-2P": 2, "CANASTA-3P": 3}
+    shots = [e for e in events if e["action"] in values]
+    if shots and all(e["score"] is not None for e in shots):
+        if sum(shots[0]["score"]) > sum(shots[-1]["score"]):
+            shots.reverse()
+        previous = [0, 0]
+        for shot in shots:
+            score = shot["score"]
             delta = (score[0] - previous[0], score[1] - previous[1])
-            points = int(event["action"][-2])
-            if delta in ((points, 0), (0, points)) and event["team"] not in ("None", "", "0"):
-                teams.setdefault(event["team"], set()).add("local" if delta[0] else "visitante")
-        previous = score
+            points = values[shot["action"]]
+            if delta in ((points, 0), (0, points)) and shot["team"] not in ("None", "", "0"):
+                teams.setdefault(shot["team"], set()).add("local" if delta[0] else "visitante")
+            previous = score
+
+    running = [0, 0]
     for event in events:
         sides = teams.get(event.pop("team"), set())
         event.pop("order")
@@ -166,4 +196,11 @@ def match_timeline(payload):
         event["side"] = side
         names = players.get((side, event["number"]), set())
         event["name"] = next(iter(names)) if len(names) == 1 else ""
+        points = values.get(event["action"])
+        if points and running is not None:
+            if side is None:
+                running = None
+            else:
+                running[0 if side == "local" else 1] += points
+        event["score"] = running.copy() if running is not None else None
     return {"events": events}
