@@ -36,3 +36,15 @@ class HistoryTest(unittest.TestCase):
         match["marcador"] = {"local": 50, "visitante": 31}
         self.assertTrue(history.archived_result(entry, "a"))
         self.assertFalse(history.archived_result(entry, "b"))
+
+    def test_timeline_orders_and_assigns_sides_from_score(self):
+        shot = {"numero_periodo": 1, "tiempo_partido": "06:23", "accion_tipo": "CANASTA-2P",
+                "puntos_local": 2, "puntos_visitante": 0, "equipo_id": 41,
+                "autoincremental_id": 2, "dorsal": "7", "componente_id": "private"}
+        change = dict(shot, accion_tipo="CAMBIO-JUGADOR-ENTRA", autoincremental_id=1,
+                      puntos_local=0, tiempo_partido="08:00")
+        data = {"envivo": {"historialacciones": [dict(shot, eliminado="1"), shot, change]}}
+        events = history.match_timeline(data)["events"]
+        self.assertEqual([e["clock"] for e in events], ["08:00", "06:23"])
+        self.assertEqual(events[0]["side"], "local")
+        self.assertNotIn("private", str(events))
