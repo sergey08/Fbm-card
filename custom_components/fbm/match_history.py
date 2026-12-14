@@ -1,5 +1,6 @@
 """Inspect completed matches without exporting personal details."""
 from collections import Counter
+import re
 
 
 def summarize_history(payload):
@@ -30,13 +31,18 @@ def summarize_history(payload):
             counts["unpublished"] += 1
             continue
         action = row.get("accion_tipo", row.get("accionTipo"))
-        if type(action) is int and 0 <= action <= 9999:
+        if isinstance(action, str):
+            action = action.strip().upper()
+        if ((type(action) is int and 0 <= action <= 9999)
+                or (isinstance(action, str) and re.fullmatch(r"[A-Z0-9_-]{1,32}", action))):
             counts[f"type_{action}"] += 1
         else:
             counts["unknown_type"] += 1
         for field in ("tiempo_partido", "dorsal", "equipo_id", "componente_id",
                       "puntos_local", "puntos_visitante", "autoincremental_id"):
-            if row.get(field) not in (None, ""):
+            first, *rest = field.split("_")
+            camel = first + "".join(part.title() for part in rest)
+            if row.get(field, row.get(camel)) not in (None, ""):
                 counts[field] += 1
     return {"status": "ok" if periods else "empty" if not rows else "unrecognized",
             "rows": len(rows), "rejected": rejected,
