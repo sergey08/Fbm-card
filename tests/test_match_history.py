@@ -48,3 +48,18 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual([e["clock"] for e in events], ["08:00", "06:23"])
         self.assertEqual(events[0]["side"], "local")
         self.assertNotIn("private", str(events))
+
+    def test_reverse_scores_keep_fouls_and_period_totals(self):
+        def row(index, period, clock, action, team, score):
+            return {"autoincremental_id": index, "numero_periodo": period,
+                    "tiempo_partido": clock, "accion_tipo": action, "equipo_id": team,
+                    "puntos_local": score[0], "puntos_visitante": score[1], "dorsal": "X"}
+
+        rows = [row(1, 1, "00:07:54.7", "CANASTA-2P", 41, [2, 3]),
+                row(2, 1, "00:06:30.0", "FALTA-COMETIDA", 42, [0, 0]),
+                row(3, 2, "00:08:00.0", "CAMBIO-JUGADOR-ENTRA", 42, [0, 0]),
+                row(4, 2, "00:07:00.0", "CANASTA-3P", 42, [0, 3])]
+        events = history.match_timeline({"envivo": {"historialacciones": rows[::-1]}},
+                                        {"jugadoresvisitantes": [{"dorsal": "X", "nombre": "Test"}]})["events"]
+        self.assertEqual([e["score"] for e in events], [[2, 0], [2, 0], [2, 0], [2, 3]])
+        self.assertEqual(events[1]["name"], "Test")
