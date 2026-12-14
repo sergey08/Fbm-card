@@ -119,6 +119,11 @@ class AficionFBMAdapter:
         """Indica solo si existe clave dentro del plazo local observado."""
         return self._identity is not None and bool(self._identity.key_for_request(datetime.now(timezone.utc)))
 
+    async def history_probe(self, match_id: str) -> dict:
+        from .shot_map import post_history_probe
+        device_id, key = self._team_key()
+        return await asyncio.to_thread(post_history_probe, device_id, key, match_id)
+
     async def shot_map(self, match_id: str) -> dict:
         """Read the official shot map using the current guest session."""
         device_id, key = self._team_key()
