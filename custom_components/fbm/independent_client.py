@@ -220,6 +220,12 @@ class IndependentClient:
             raise ValueError("Busqueda no valida")
         return await self._cached_query(("equipos", text, skip), lambda adapter: adapter.search_teams(text, skip), ttl=300)
 
+    async def async_timeline(self, match_id: str) -> dict:
+        if not isinstance(match_id, str) or not 1 <= len(match_id.strip()) <= 512:
+            raise ValueError("Identificador de partido inválido")
+        return await self._cached_query(
+            ("timeline", match_id), lambda adapter: adapter.timeline(match_id), ttl=300)
+
     async def async_history_probe(self, match_id: str) -> dict:
         return await self._cached_query(
             ("history_probe", match_id), lambda adapter: adapter.history_probe(match_id), ttl=300)
