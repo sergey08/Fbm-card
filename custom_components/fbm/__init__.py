@@ -69,6 +69,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     ])
     hass.data[f"{DOMAIN}_card_url"] = url
     async_register_commands(hass)
+    from .match_history import register_history_probe
+    register_history_probe(hass)
     return True
 
 
