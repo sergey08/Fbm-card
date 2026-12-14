@@ -143,6 +143,8 @@ function renderFBMShotMap(view, container, match) {
   panel.append(note);
   let loaded = false;
   button.addEventListener("click", async () => {
+    timeline.hidden = true;
+    history.setAttribute("aria-expanded", "false");
     panel.hidden = !panel.hidden;
     button.setAttribute("aria-expanded", String(!panel.hidden));
     if (panel.hidden || loaded || button.disabled) return;
@@ -256,10 +258,6 @@ function renderFBMShotMap(view, container, match) {
   const timeline = view._element("div", "", "fbm-timeline");
   timeline.hidden = true;
   let ready = false;
-  button.addEventListener("click", () => {
-    timeline.hidden = true;
-    history.setAttribute("aria-expanded", "false");
-  });
   history.addEventListener("click", async () => {
     panel.hidden = true;
     button.setAttribute("aria-expanded", "false");
