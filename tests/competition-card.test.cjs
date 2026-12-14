@@ -250,3 +250,24 @@ test("recent results share the blue scoreboard and archived crests",async()=>{
   await button.listeners.click();
   assert.equal(panel.hidden,true);
 });
+
+test("marcador cerrado al cruzar 50 en minibasket y aviso en periodos posteriores", () => {
+  const view = card();
+  const panel = new E("div");
+  const events = [
+    {period:4, action:"CANASTA-2P", score:[65,17], clock:"00:00:32.5"},
+    {period:4, action:"CANASTA-3P", score:[68,17], clock:"00:00:00.0"},
+    {period:5, action:"FALTA-COMETIDA", score:[68,17], clock:"07:00"},
+    {period:6, action:"FINAL-PARTIDO", score:[68,17], clock:"00:00"}
+  ];
+  const render = vm.runInNewContext(source.slice(source.indexOf("function renderFBMTimeline("),
+    source.indexOf("function renderFBMFixtures(")) + "\nrenderFBMTimeline");
+  render(view, panel, {marcador:{local:68,visitante:17}}, events);
+  const notices = () => walk(panel, x=>x.className==="fbm-closed");
+  assert.match(notices()[0].textContent, /Marcador cerrado · 68–17 · Periodo 4 · 00:00/);
+  panel.children[0].value="5";
+  panel.children[0].listeners.change();
+  assert.equal(notices().length, 1);
+  render(view, panel, {marcador:{local:68,visitante:17}}, events.slice(0,2));
+  assert.equal(notices().length, 0);
+});
