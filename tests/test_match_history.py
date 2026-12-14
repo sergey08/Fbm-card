@@ -1,0 +1,38 @@
+import importlib.util
+from pathlib import Path
+import unittest
+from unittest.mock import Mock
+
+path = Path(__file__).resolve().parents[1] / "custom_components/fbm/match_history.py"
+spec = importlib.util.spec_from_file_location("match_history", path)
+history = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(history)
+
+
+class HistoryTest(unittest.TestCase):
+    def test_summary_is_anonymous_and_keeps_zero_clock(self):
+        row = {"numero_periodo": 6, "accion_tipo": 3, "tiempo_partido": 0,
+               "componente_id": "private", "dorsal": "17"}
+        result = history.summarize_history({"envivo": {"historialacciones": [
+            row, dict(row, eliminado=True), dict(row, publicado=False), None]}})
+        self.assertEqual(result["rejected"], 1)
+        self.assertEqual(result["periods"]["6"]["type_3"], 1)
+        self.assertEqual(result["periods"]["6"]["tiempo_partido"], 1)
+        self.assertNotIn("private", str(result))
+
+    def test_missing_and_empty(self):
+        self.assertEqual(history.summarize_history({})["status"], "missing_history")
+        self.assertEqual(history.summarize_history(
+            {"envivo": {"historialacciones": []}})["status"], "empty")
+
+    def test_archived_result_required(self):
+        archive = Mock()
+        archive.followed.return_value = [{}]
+        match = {"id": "a"}
+        archive.latest.return_value = {"payload": {"partidos": [match]}}
+        entry = {"competitions_archive_factory": lambda path: archive,
+                 "competitions_sqlite_path": "unused"}
+        self.assertFalse(history.archived_result(entry, "a"))
+        match["marcador"] = {"local": 50, "visitante": 31}
+        self.assertTrue(history.archived_result(entry, "a"))
+        self.assertFalse(history.archived_result(entry, "b"))
