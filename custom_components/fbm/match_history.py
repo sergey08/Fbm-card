@@ -91,3 +91,79 @@ def register_history_probe(hass):
 
     hass.services.async_register(DOMAIN, "diagnostico_historial", probe,
                                  supports_response=SupportsResponse.ONLY)
+
+
+def match_timeline(payload):
+    """Return only sporting events. Keep unknown sides unassigned."""
+    summary = summarize_history(payload)
+    if summary["status"] in ("missing_history", "empty"):
+        return {"events": []}
+    if summary["status"] != "ok":
+        raise ValueError("Historial no reconocido")
+    live = payload.get("envivo") or payload["enVivo"]
+    rows = live.get("historialacciones", live.get("historialAcciones"))
+    teams = {}
+    players = {}
+    for side, suffix in (("local", "Local"), ("visitante", "Visitante")):
+        roster = live.get("jugadoresenpista" + side) or live.get("jugadoresEnPista" + suffix)
+        if not isinstance(roster, list):
+            continue
+        for player in roster:
+            if not isinstance(player, dict):
+                continue
+            team = player.get("id_equipo", player.get("idequipo", player.get("idEquipo")))
+            if team not in (None, "", 0, "0"):
+                teams.setdefault(str(team), set()).add(side)
+            number = str(player.get("dorsal", "")).strip()
+            name = player.get("nombre")
+            if number and isinstance(name, str) and name.strip():
+                players.setdefault((side, number), set()).add(name.strip()[:100])
+
+    events = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if row.get("eliminado") in (True, 1, "1", "true", "S", "SI"):
+            continue
+        if row.get("publicado") in (False, 0, "0", "false", "N", "NO"):
+            continue
+        period = row.get("numero_periodo", row.get("numeroPeriodo"))
+        action = row.get("accion_tipo", row.get("accionTipo"))
+        if type(period) is not int or not 1 <= period <= 30 or not isinstance(action, str):
+            continue
+        action = action.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9_-]{1,48}", action):
+            continue
+        team = str(row.get("equipo_id", row.get("equipoId")))
+        number = str(row.get("dorsal", "")).strip()
+        clock = str(row.get("tiempo_partido", row.get("tiempoPartido", "")))
+        local = row.get("puntos_local", row.get("puntosLocal"))
+        away = row.get("puntos_visitante", row.get("puntosVisitante"))
+        score = [local, away] if all(type(n) is int and n >= 0 for n in (local, away)) else None
+        events.append({"period": period, "action": action, "team": team,
+                       "clock": clock if re.fullmatch(r"[0-9:.,]{1,16}", clock) else "",
+                       "number": number if re.fullmatch(r"[0-9]{1,3}", number) else "",
+                       "score": score, "order": row.get("autoincremental_id", row.get("autoincrementalId"))})
+    if not events:
+        raise ValueError("Acciones no interpretables")
+    if all(type(e["order"]) is int for e in events) and len({e["order"] for e in events}) == len(events):
+        events.sort(key=lambda e: (e["period"], e["order"]))
+    elif events[0]["period"] > events[-1]["period"]:
+        events.reverse()
+    previous = [0, 0]
+    for event in events:
+        score = event["score"]
+        if score and previous and event["action"] in ("CANASTA-1P", "CANASTA-2P", "CANASTA-3P"):
+            delta = (score[0] - previous[0], score[1] - previous[1])
+            points = int(event["action"][-2])
+            if delta in ((points, 0), (0, points)) and event["team"] not in ("None", "", "0"):
+                teams.setdefault(event["team"], set()).add("local" if delta[0] else "visitante")
+        previous = score
+    for event in events:
+        sides = teams.get(event.pop("team"), set())
+        event.pop("order")
+        side = next(iter(sides)) if len(sides) == 1 else None
+        event["side"] = side
+        names = players.get((side, event["number"]), set())
+        event["name"] = next(iter(names)) if len(names) == 1 else ""
+    return {"events": events}
