@@ -12,6 +12,7 @@ const FBM_TEAM_CONTENT_STYLES = `
       .fbm-match-actions .fbm-action[aria-expanded=true]{outline:1px solid var(--primary-color);color:var(--primary-color)}
       .fbm-timeline{margin-top:10px;text-align:left}
       .fbm-timeline select{padding:6px;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:7px}
+      .fbm-closed{padding:9px 10px;border-left:3px solid var(--primary-color);font-weight:600;line-height:1.45;background:var(--secondary-background-color)}
       .fbm-events{margin-top:6px;overflow-wrap:anywhere}
       .fbm-event{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.84rem;padding:8px 2px;border-top:1px solid var(--divider-color);font-variant-numeric:tabular-nums}
       .fbm-event small{display:block;color:var(--secondary-text-color);overflow-wrap:anywhere}
@@ -317,18 +318,20 @@ function renderFBMTimeline(view, timeline, match, events) {
   const summary = view._element("p", "", "fbm-player-caption");
   const final = events[events.length - 1].score;
   const verified = final && final[0] === match.marcador.local && final[1] === match.marcador.visitante;
-  const lastIndex = events.map(e => /^CANASTA-[123]P$/.test(e.action)).lastIndexOf(true);
-  const lastBasket = events[lastIndex];
-  const stopped = verified && Math.abs(final[0] - final[1]) >= 50 && lastBasket &&
-    events.slice(lastIndex + 1).some(e => e.period > lastBasket.period || e.clock !== lastBasket.clock);
+  const clockLabel = value => value?.replace(/^00:(?=\d\d:)/, "").replace(/[.,]0+$/, "") || "—";
+  const closingIndex = events.findIndex(e => e.score && Math.abs(e.score[0] - e.score[1]) >= 50);
+  const closing = events[closingIndex];
+  const stopped = verified && closing && periods.includes(6) &&
+    events.slice(closingIndex + 1).some(e => e.period > closing.period || e.clock !== closing.clock) &&
+    closing.score[0] === final[0] && closing.score[1] === final[1];
+  const notice = () => view._element("p", "Marcador cerrado · " + final.join("–") +
+    " · Periodo " + closing.period + " · " + clockLabel(closing.clock) +
+    " · " + Math.abs(final[0] - final[1]) + " de diferencia", "fbm-closed");
   const draw = () => {
     list.replaceChildren();
     const selected = filter.value === "all" ? events : events.filter(e => e.period === Number(filter.value));
     summary.textContent = selected.length + " acciones" + (verified ? "" : " · Marcador parcial sin verificar");
-    if (stopped && Number(filter.value) > lastBasket.period) {
-      summary.textContent += " · Sin más puntos registrados desde el periodo " + lastBasket.period +
-        " (" + final.join("–") + ").";
-    }
+    if (stopped && Number(filter.value) > closing.period) list.append(notice());
     let period;
     for (const event of selected) {
       if (filter.value === "all" && period !== event.period) {
@@ -341,14 +344,11 @@ function renderFBMTimeline(view, timeline, match, events) {
       const player = [event.number && "#" + event.number, event.name].filter(Boolean).join(" ");
       const detail = [team, player].filter(Boolean).join(" · ");
       if (detail) action.append(view._element("small", detail));
-      const clock = event.clock?.replace(/^00:(?=\d\d:)/, "").replace(/[.,]0+$/, "");
+      const clock = clockLabel(event.clock);
       row.append(view._element("span", clock || "—"), action,
         view._element("strong", verified ? event.score?.join("–") || "" : ""));
       list.append(row);
-      if (stopped && event === lastBasket) {
-        list.append(view._element("p", "Última anotación registrada · " + final.join("–") +
-          " (" + Math.abs(final[0] - final[1]) + " de diferencia)", "fbm-player-caption"));
-      }
+      if (stopped && event === closing) list.append(notice());
     }
     list.scrollTop = 0;
   };
