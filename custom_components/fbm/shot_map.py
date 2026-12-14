@@ -23,7 +23,16 @@ def post_shot_map(device_id: str, key: str, match_id: str) -> dict:
 
 def post_timeline(device_id: str, key: str, match_id: str) -> dict:
     from .match_history import match_timeline
-    return match_timeline(_post_match(HISTORY_URL, device_id, key, match_id))
+    payload = _post_match(HISTORY_URL, device_id, key, match_id)
+    timeline = match_timeline(payload)
+    if any(e["number"] and not e["name"] for e in timeline["events"]):
+        try:
+            shot_map = _post_match(SHOT_MAP_URL, device_id, key, match_id).get("mapadetiro")
+        except (ShotMapError, AttributeError):
+            return timeline
+        if isinstance(shot_map, dict):
+            return match_timeline(payload, shot_map)
+    return timeline
 
 
 def post_history_probe(device_id: str, key: str, match_id: str) -> dict:
