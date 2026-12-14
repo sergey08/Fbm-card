@@ -194,6 +194,10 @@ test("recent results share the blue scoreboard and archived crests",async()=>{
   }]}}},callWS:async request=>{
     if(request.type==="fbm/client/entries") return {entries:["entry"]};
     if(request.type==="fbm/competition/team_snapshot") return {fixtures:{escudos:{"Equipo A":crest,"Equipo B":"https://fbm.es/equipo-b.png"}}};
+    if(request.type==="fbm/match/timeline") return {events:[
+      {period:1, action:"CAMBIO-JUGADOR-ENTRA", side:"visitante", number:"7", clock:"08:00"},
+      {period:2, action:"CANASTA-2P", score:[0,2], clock:"06:30"}
+    ]};
     if(request.type==="fbm/match/shot_map") {
       assert.equal(request.partido,"match");
       return {tiros:[
@@ -226,6 +230,20 @@ test("recent results share the blue scoreboard and archived crests",async()=>{
   period.listeners.change();
   assert.equal(court.children.length,2);
   assert.equal(court.children[1].style.top,"50%");
+  const actions = walk(c.shadowRoot, x=>x.className==="fbm-match-actions")[0];
+  assert.equal(actions.children[0], button);
+  const history = actions.children[1];
+  assert.equal(history.textContent, "Jugada a jugada");
+  await history.listeners.click();
+  assert.equal(panel.hidden, true);
+  const timeline = walk(c.shadowRoot, x=>x.className==="fbm-timeline")[0];
+  assert.equal(timeline.hidden, false);
+  assert.ok(walk(timeline, x=>x.textContent==="Equipo B · #7").length);
+  timeline.children[0].value="2";
+  timeline.children[0].listeners.change();
+  assert.ok(walk(timeline, x=>x.textContent==="Canasta +2").length);
+  await button.listeners.click();
+  assert.equal(timeline.hidden, true);
   await button.listeners.click();
   assert.equal(panel.hidden,true);
 });
