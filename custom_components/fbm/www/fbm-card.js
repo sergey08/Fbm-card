@@ -317,10 +317,18 @@ function renderFBMTimeline(view, timeline, match, events) {
   const summary = view._element("p", "", "fbm-player-caption");
   const final = events[events.length - 1].score;
   const verified = final && final[0] === match.marcador.local && final[1] === match.marcador.visitante;
+  const lastIndex = events.map(e => /^CANASTA-[123]P$/.test(e.action)).lastIndexOf(true);
+  const lastBasket = events[lastIndex];
+  const stopped = verified && Math.abs(final[0] - final[1]) >= 50 && lastBasket &&
+    events.slice(lastIndex + 1).some(e => e.period > lastBasket.period || e.clock !== lastBasket.clock);
   const draw = () => {
     list.replaceChildren();
     const selected = filter.value === "all" ? events : events.filter(e => e.period === Number(filter.value));
     summary.textContent = selected.length + " acciones" + (verified ? "" : " · Marcador parcial sin verificar");
+    if (stopped && Number(filter.value) > lastBasket.period) {
+      summary.textContent += " · Sin más puntos registrados desde el periodo " + lastBasket.period +
+        " (" + final.join("–") + ").";
+    }
     let period;
     for (const event of selected) {
       if (filter.value === "all" && period !== event.period) {
@@ -337,6 +345,10 @@ function renderFBMTimeline(view, timeline, match, events) {
       row.append(view._element("span", clock || "—"), action,
         view._element("strong", verified ? event.score?.join("–") || "" : ""));
       list.append(row);
+      if (stopped && event === lastBasket) {
+        list.append(view._element("p", "Última anotación registrada · " + final.join("–") +
+          " (" + Math.abs(final[0] - final[1]) + " de diferencia)", "fbm-player-caption"));
+      }
     }
     list.scrollTop = 0;
   };
