@@ -7,7 +7,21 @@ const FBM_TEAM_CONTENT_STYLES = `
       .fbm-fixture-logo{width:25px;height:25px;flex:0 0 25px;object-fit:contain}
       .fbm-fixture-side span{font-size:.82rem;font-weight:600;overflow-wrap:anywhere}
       .fbm-fixture-side.fbm-fixture-away span{text-align:right}
-      .fbm-fixture > .fbm-action{margin-top:8px}
+      .fbm-match-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+      .fbm-match-actions .fbm-action{min-width:0;white-space:normal;overflow-wrap:anywhere}
+      .fbm-match-actions .fbm-action[aria-expanded=true]{outline:1px solid var(--primary-color);color:var(--primary-color)}
+      .fbm-timeline{margin-top:10px;text-align:left}
+      .fbm-timeline select{padding:6px;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:7px}
+      .fbm-closed{padding:9px 10px;border-left:3px solid var(--primary-color);font-weight:600;line-height:1.45;background:var(--secondary-background-color)}
+      .fbm-events{margin-top:6px;overflow-wrap:anywhere}
+      .fbm-event{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.84rem;padding:8px 2px;border-top:1px solid var(--divider-color);font-variant-numeric:tabular-nums}
+      .fbm-event[data-side="local"]{--team-color:color-mix(in srgb,#1685ff 65%,var(--primary-text-color))}
+      .fbm-event[data-side="visitante"]{--team-color:color-mix(in srgb,#ff4545 65%,var(--primary-text-color))}
+      .fbm-event[data-side]{color:var(--team-color);border-inline-start:3px solid var(--team-color);padding-inline-start:6px}
+      .fbm-event small{display:block;overflow-wrap:anywhere}
+      .fbm-event strong{white-space:nowrap;color:var(--primary-text-color)}
+      .fbm-score-up{background:var(--team-color);color:var(--card-background-color,#fff);padding:2px 4px;border-radius:5px;font-weight:800}
+
       .fbm-points-chart{margin-top:12px}
       .fbm-points-scroll{overflow-x:auto;padding:4px;border:1px solid var(--divider-color,#888);border-radius:12px}
       .fbm-points-bars{display:flex;gap:8px;min-width:min-content;padding:6px}
@@ -135,6 +149,8 @@ function renderFBMShotMap(view, container, match) {
   panel.append(note);
   let loaded = false;
   button.addEventListener("click", async () => {
+    timeline.hidden = true;
+    history.setAttribute("aria-expanded", "false");
     panel.hidden = !panel.hidden;
     button.setAttribute("aria-expanded", String(!panel.hidden));
     if (panel.hidden || loaded || button.disabled) return;
@@ -241,7 +257,130 @@ function renderFBMShotMap(view, container, match) {
       button.disabled = false;
     }
   });
-  container.append(button, panel);
+  const actions = view._element("div", "", "fbm-match-actions");
+  const history = view._element("button", "Jugada a jugada", "fbm-action");
+  history.type = "button";
+  history.setAttribute("aria-expanded", "false");
+  const timeline = view._element("div", "", "fbm-timeline");
+  timeline.hidden = true;
+  let ready = false;
+  history.addEventListener("click", async () => {
+    panel.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    timeline.hidden = !timeline.hidden;
+    history.setAttribute("aria-expanded", String(!timeline.hidden));
+    if (timeline.hidden || ready || history.disabled) return;
+    history.disabled = true;
+    const status = view._element("p", "Consultando jugadas…", "fbm-player-caption");
+    status.setAttribute("role", "status");
+    timeline.replaceChildren(status);
+    try {
+      const {entries} = await view._hass.callWS({type: "fbm/client/entries"});
+      if (entries?.length !== 1) throw Error("Entrada FBM no disponible");
+      const {events} = await view._hass.callWS({
+        type: "fbm/match/timeline", entry_id: entries[0], partido: match.id
+      });
+      if (!Array.isArray(events)) throw Error("Historial inválido");
+      if (events.length) renderFBMTimeline(view, timeline, match, events);
+      else status.textContent = "La FBM no ha publicado jugadas para este partido.";
+      ready = true;
+    } catch {
+      status.textContent = "No se pudieron cargar las jugadas. Cierra y vuelve a abrir para reintentar.";
+    } finally {
+      history.disabled = false;
+    }
+  });
+  actions.append(button, history);
+  container.append(actions, panel, timeline);
+}
+
+function renderFBMTimeline(view, timeline, match, events) {
+  const labels = {
+    "CAMBIO-JUGADOR-ENTRA": "Entra", "CAMBIO-JUGADOR-SALE": "Sale",
+    "CANASTA-1P": "Tiro libre +1", "CANASTA-2P": "Canasta +2", "CANASTA-3P": "Triple +3",
+    "FALTA-COMETIDA": "Falta cometida", "FALTA-RECIBIDA": "Falta recibida",
+    "TIRO1-FALLADO": "Tiro libre fallado", "TIRO2-FALLADO": "Tiro de dos fallado",
+    "TIRO3-FALLADO": "Triple fallado", "1-TIRO-LIBRE": "Un tiro libre",
+    "2-TIROS-LIBRES": "Dos tiros libres", "3-TIROS-LIBRES": "Tres tiros libres",
+    "TIEMPO-MUERTO-SOLICITADO": "Tiempo muerto solicitado", "TIEMPO-MUERTO-CANCELADO": "Tiempo muerto cancelado",
+    "INICIO-PERIODO": "Inicio del periodo", "FINAL-PERIODO": "Fin del periodo",
+    "INICIO-PARTIDO": "Inicio del partido", "FINAL-PARTIDO": "Fin del partido"
+  };
+  const filter = view._element("select");
+  filter.setAttribute("aria-label", "Periodo del partido");
+  const list = view._element("div", "", "fbm-events");
+  list.tabIndex = 0;
+  const periods = [...new Set(events.map(event => event.period))].sort((a, b) => a - b);
+  for (const period of periods) {
+    const option = view._element("option", "Periodo " + period);
+    option.value = String(period);
+    filter.append(option);
+  }
+  const all = view._element("option", "Partido completo");
+  all.value = "all";
+  filter.append(all);
+  filter.value = String(periods[0]);
+  const summary = view._element("p", "", "fbm-player-caption");
+  const final = events[events.length - 1].score;
+  const verified = final && final[0] === match.marcador.local && final[1] === match.marcador.visitante;
+  const clockLabel = value => value?.replace(/^00:(?=\d\d:)/, "").replace(/[.,]0+$/, "") || "—";
+  const closingIndex = events.findIndex(e => e.score && Math.abs(e.score[0] - e.score[1]) >= 50);
+  const closing = events[closingIndex];
+  const stopped = verified && closing && periods.includes(6) &&
+    events.slice(closingIndex + 1).some(e => e.period > closing.period || e.clock !== closing.clock) &&
+    closing.score[0] === final[0] && closing.score[1] === final[1];
+  const notice = () => view._element("p", "Marcador cerrado · " + final.join("–") +
+    " · Periodo " + closing.period + " · " + clockLabel(closing.clock) +
+    " · " + Math.abs(final[0] - final[1]) + " de diferencia", "fbm-closed");
+  // Count across the whole game before filtering by period.
+  const fouls = new Map();
+  const foulNumber = new Map();
+  for (const event of events) {
+    if (event.action !== "FALTA-COMETIDA" || !event.side || !/^\d+$/.test(event.number)) continue;
+    const player = event.side + ":" + event.number;
+    const count = (fouls.get(player) || 0) + 1;
+    fouls.set(player, count);
+    foulNumber.set(event, count);
+  }
+  const draw = () => {
+    list.replaceChildren();
+    const selected = filter.value === "all" ? events : events.filter(e => e.period === Number(filter.value));
+    summary.textContent = selected.length + " acciones" + (verified ? "" : " · Marcador parcial sin verificar");
+    if (stopped && Number(filter.value) > closing.period) list.append(notice());
+    let period;
+    for (const event of selected) {
+      if (filter.value === "all" && period !== event.period) {
+        period = event.period;
+        list.append(view._element("h4", "Periodo " + period));
+      }
+      const row = view._element("div", "", "fbm-event");
+      if (event.side) row.setAttribute("data-side", event.side);
+      const label = labels[event.action] || event.action.replaceAll("-", " ");
+      const count = foulNumber.get(event);
+      const action = view._element("div", count ? label + " (" + count + ")" : label);
+      const team = event.side === "local" ? match.local : event.side === "visitante" ? match.visitante : "";
+      const player = [event.number && "#" + event.number, event.name].filter(Boolean).join(" ");
+      const detail = [team, player].filter(Boolean).join(" · ");
+      if (detail) action.append(view._element("small", detail));
+      const clock = clockLabel(event.clock);
+      const score = view._element("strong");
+      if (verified && event.score) {
+        const scorer = /^CANASTA-[123]P$/.test(event.action) ? event.side : null;
+        score.append(
+          view._element("span", String(event.score[0]), scorer === "local" ? "fbm-score-up" : ""),
+          view._element("span", "–"),
+          view._element("span", String(event.score[1]), scorer === "visitante" ? "fbm-score-up" : "")
+        );
+      }
+      row.append(view._element("span", clock), action, score);
+      list.append(row);
+      if (stopped && event === closing) list.append(notice());
+    }
+    list.scrollTop = 0;
+  };
+  filter.addEventListener("change", draw);
+  timeline.replaceChildren(filter, summary, list);
+  draw();
 }
 
 function renderFBMFixtures(view, card, matches, resolveTeam, crests, {agenda = false, recent = false} = {}) {

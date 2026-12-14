@@ -194,6 +194,10 @@ test("recent results share the blue scoreboard and archived crests",async()=>{
   }]}}},callWS:async request=>{
     if(request.type==="fbm/client/entries") return {entries:["entry"]};
     if(request.type==="fbm/competition/team_snapshot") return {fixtures:{escudos:{"Equipo A":crest,"Equipo B":"https://fbm.es/equipo-b.png"}}};
+    if(request.type==="fbm/match/timeline") return {events:[
+      {period:1, action:"CAMBIO-JUGADOR-ENTRA", side:"visitante", number:"7", clock:"08:00"},
+      {period:2, action:"CANASTA-2P", score:[0,2], clock:"06:30"}
+    ]};
     if(request.type==="fbm/match/shot_map") {
       assert.equal(request.partido,"match");
       return {tiros:[
@@ -226,6 +230,63 @@ test("recent results share the blue scoreboard and archived crests",async()=>{
   period.listeners.change();
   assert.equal(court.children.length,2);
   assert.equal(court.children[1].style.top,"50%");
+  const actions = walk(c.shadowRoot, x=>x.className==="fbm-match-actions")[0];
+  assert.equal(actions.children[0], button);
+  const history = actions.children[1];
+  assert.equal(history.textContent, "Jugada a jugada");
+  await history.listeners.click();
+  assert.equal(panel.hidden, true);
+  const timeline = walk(c.shadowRoot, x=>x.className==="fbm-timeline")[0];
+  assert.equal(timeline.hidden, false);
+  assert.ok(walk(timeline, x=>x.textContent==="Equipo B · #7").length);
+  timeline.children[0].value="2";
+  timeline.children[0].listeners.change();
+  assert.ok(walk(timeline, x=>x.textContent==="Canasta +2").length);
+  timeline.children[0].value="all";
+  timeline.children[0].listeners.change();
+  assert.equal(walk(timeline, x=>x.className==="fbm-event").length, 2);
+  await button.listeners.click();
+  assert.equal(timeline.hidden, true);
   await button.listeners.click();
   assert.equal(panel.hidden,true);
+});
+
+test("marcador cerrado al cruzar 50 en minibasket y aviso en periodos posteriores", () => {
+  const view = card();
+  const panel = new E("div");
+  const events = [
+    {period:4, action:"CANASTA-2P", score:[65,17], clock:"00:00:32.5"},
+    {period:4, action:"CANASTA-3P", score:[68,17], clock:"00:00:00.0"},
+    {period:5, action:"FALTA-COMETIDA", score:[68,17], clock:"07:00"},
+    {period:6, action:"FINAL-PARTIDO", score:[68,17], clock:"00:00"}
+  ];
+  const render = vm.runInNewContext(source.slice(source.indexOf("function renderFBMTimeline("),
+    source.indexOf("function renderFBMFixtures(")) + "\nrenderFBMTimeline");
+  render(view, panel, {marcador:{local:68,visitante:17}}, events);
+  const notices = () => walk(panel, x=>x.className==="fbm-closed");
+  assert.match(notices()[0].textContent, /Marcador cerrado · 68–17 · Periodo 4 · 00:00/);
+  panel.children[0].value="5";
+  panel.children[0].listeners.change();
+  assert.equal(notices().length, 1);
+  render(view, panel, {marcador:{local:68,visitante:17}}, events.slice(0,2));
+  assert.equal(notices().length, 0);
+});
+
+test("faltas por equipo y dorsal entre periodos y tanteo destacado", () => {
+  const panel = new E("div");
+  const render = vm.runInNewContext(source.slice(source.indexOf("function renderFBMTimeline("),
+    source.indexOf("function renderFBMFixtures(")) + "\nrenderFBMTimeline");
+  const foul = {period:1, action:"FALTA-COMETIDA", side:"local", number:"0", score:[0,0]};
+  render(card(), panel, {local:"A", visitante:"B", marcador:{local:2,visitante:3}}, [
+    foul, {...foul, period:2, side:"visitante"}, {...foul, period:2},
+    {period:2, action:"CANASTA-2P", side:"local", score:[2,0]},
+    {period:2, action:"CANASTA-3P", side:"visitante", score:[2,3]}
+  ]);
+  panel.children[0].value="2";
+  panel.children[0].listeners.change();
+  const rows = walk(panel, x=>x.className==="fbm-event");
+  assert.equal(rows[0].attributes["data-side"], "visitante");
+  assert.equal(rows[0].children[1].textContent, "Falta cometida (1)");
+  assert.equal(rows[1].children[1].textContent, "Falta cometida (2)");
+  assert.deepEqual(walk(panel, x=>x.className==="fbm-score-up").map(x=>x.textContent), ["2","3"]);
 });
