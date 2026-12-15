@@ -4,7 +4,7 @@
 
 > **Proyecto comunitario no oficial.** No está afiliado, respaldado ni mantenido por la Federación de Baloncesto de Madrid (FBM).
 
-**Versión estable:** v0.2.23.
+**Versión estable:** v0.2.24.
 
 FBM Card combina una integración de Home Assistant y tarjetas Lovelace para consultar datos públicos de baloncesto FBM: equipos, competiciones, calendarios, resultados, clasificaciones, plantillas y estadísticas disponibles de jugadores. Está pensada para seguir varias competiciones sin descargar repetidamente datos que no han cambiado.
 
@@ -17,13 +17,14 @@ Al confirmar el seguimiento de una competición, se activa su sincronización au
 - Buscar equipos FBM y guardar favoritos; tarjetas independientes de búsqueda, equipo y competición.
 - Consultar los datos deportivos desde cuentas de Home Assistant sin privilegios de administrador; las acciones de configuración, diagnóstico y sincronización manual siguen protegidas.
 - Seguir varios grupos y consultar clasificaciones, jornadas, enfrentamientos y resultados oficiales.
+- Ver la forma de un equipo de un vistazo: últimos cinco resultados, racha, medias de puntos y gráfico por jornada (desde v0.2.24).
 - Mostrar escudos de equipos y fotografías de jugadores cuando existan imágenes oficiales verificadas.
 - Configurar los ajustes compatibles mediante un editor visual; YAML para opciones avanzadas.
 - Archivar datos localmente y actualizar grupos y jugadores de manera incremental.
 - Consultar cobertura por grupo: equipos, plantillas archivadas, jugadores con estadísticas completas, pendientes y porcentaje.
 - No inventar marcadores, estadísticas, fotografías ni datos ausentes. La disponibilidad depende de FBM.
 
-[Novedades de v0.2.23](RELEASE_0.2.23_NOTES.md) · [Histórico de versiones](docs/releases/)
+[Novedades de v0.2.24](RELEASE_0.2.24_NOTES.md) · [Histórico de versiones](docs/releases/)
 
 ### Seguir a un jugador
 
@@ -138,7 +139,14 @@ La entidad `sensor.competiciones` ofrece el atributo `coverage` con datos por gr
 
 ## Versiones
 
-- **v0.2.23 (estable) · Jugada a jugada**
+- **v0.2.24 (estable) · Forma del equipo**
+
+- Nuevo bloque minimizable **Forma del equipo** en la pestaña Partidos de la tarjeta de equipo y del detalle de equipo en la tarjeta de competición.
+- Pastillas con los últimos cinco resultados, racha actual, medias de puntos a favor y en contra, diferencia media y balance como local y como visitante.
+- Gráfico de barras por jornada: azul para los puntos a favor y rojo para los puntos en contra. Al tocar una barra se muestran la jornada, la fecha, el rival y el marcador exacto.
+- Solo se usan partidos con marcador ya archivado; los encuentros sin marcador publicado se omiten y no se inventan datos. Sin descargas nuevas a la FBM.
+
+- **v0.2.23 · Jugada a jugada**
 
 - Pulsa **Jugada a jugada** junto a **Mapa de tiro** en un partido finalizado para ver las acciones de un periodo o del partido completo.
 - El equipo local aparece en azul y el visitante en rojo. Cada canasta resalta la cifra que sube en el marcador acumulado.

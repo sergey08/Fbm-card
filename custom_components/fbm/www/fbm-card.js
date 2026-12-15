@@ -22,6 +22,35 @@ const FBM_TEAM_CONTENT_STYLES = `
       .fbm-event strong{white-space:nowrap;color:var(--primary-text-color)}
       .fbm-score-up{background:var(--team-color);color:var(--card-background-color,#fff);padding:2px 4px;border-radius:5px;font-weight:800}
 
+
+      .fbm-form{margin-top:12px;border:1px solid var(--divider-color,#ddd);border-radius:14px;padding:12px;background:var(--secondary-background-color,#f5f5f5)}
+      .fbm-form-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+      .fbm-form-toggle{display:flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--primary-text-color);font:inherit;font-weight:700;cursor:pointer;padding:2px}
+      .fbm-form-chevron{transition:transform .15s ease;color:var(--secondary-text-color)}
+      .fbm-form-toggle[aria-expanded="false"] .fbm-form-chevron{transform:rotate(-90deg)}
+      .fbm-form-pills{display:flex;align-items:center;gap:5px}
+      .fbm-form-pill{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;color:#fff}
+      .fbm-form-pill-v{background:#2e9e5b}.fbm-form-pill-d{background:#d9534f}.fbm-form-pill-e{background:#8a8a8a}
+      .fbm-form-body{margin-top:12px}
+      .fbm-form-body[hidden]{display:none}
+      .fbm-form-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+      .fbm-form-stats .fbm-stat{background:var(--card-background-color,#fff);align-items:center}
+      .fbm-form-pf{color:#268bdf}.fbm-form-pc{color:#d9534f}.fbm-form-diff{color:#2e9e5b}
+      .fbm-form-legend{display:flex;gap:14px;margin-top:14px;font-size:.75rem;color:var(--secondary-text-color)}
+      .fbm-form-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+      .fbm-form-scroll{overflow-x:auto;margin-top:6px}
+      .fbm-form-bars{display:flex;gap:7px;min-width:min-content}
+      .fbm-form-game{flex:1 0 42px;display:grid;grid-template-rows:104px auto;gap:5px;justify-items:center;color:var(--secondary-text-color);background:transparent;border:0;padding:0;font:inherit;font-size:.72rem;cursor:pointer}
+      .fbm-form-game[aria-pressed="true"]{color:var(--primary-text-color);font-weight:700}
+      .fbm-form-track{display:flex;align-items:flex-end;justify-content:center;gap:2px;width:100%;border-bottom:1px solid var(--divider-color,#888)}
+      .fbm-form-bar{display:block;width:9px;min-height:2px;border-radius:3px 3px 0 0}
+      .fbm-form-bar-pf{background:#268bdf}.fbm-form-bar-pc{background:#d9534f}
+      .fbm-form-game[aria-pressed="true"] .fbm-form-bar-pf{background:#e98316}
+      .fbm-form-caption{margin:8px 0 0;color:var(--secondary-text-color);overflow-wrap:anywhere;font-size:.82rem}
+      .fbm-form-splits{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;font-size:.82rem}
+      .fbm-form-split{display:flex;justify-content:space-between;gap:8px;background:var(--card-background-color,#fff);border-radius:10px;padding:9px 11px}
+      .fbm-form-split span{color:var(--secondary-text-color)}
+      @media(max-width:420px){.fbm-form-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
       .fbm-points-chart{margin-top:12px}
       .fbm-points-scroll{overflow-x:auto;padding:4px;border:1px solid var(--divider-color,#888);border-radius:12px}
       .fbm-points-bars{display:flex;gap:8px;min-width:min-content;padding:6px}
@@ -453,6 +482,144 @@ function renderFBMFixtures(view, card, matches, resolveTeam, crests, {agenda = f
     games.append(box);
   }
   card.append(games);
+}
+
+
+function fbmTeamForm(matches, teamName) {
+  if (!Array.isArray(matches) || typeof teamName !== "string" || !teamName.trim()) return null;
+  const name = teamName.trim().toLowerCase();
+  const games = [];
+  for (const match of matches) {
+    if (!match || !match.marcador ||
+        !Number.isInteger(match.marcador.local) ||
+        !Number.isInteger(match.marcador.visitante)) continue;
+    const home = typeof match.local === "string" && match.local.trim().toLowerCase() === name;
+    const away = typeof match.visitante === "string" && match.visitante.trim().toLowerCase() === name;
+    if (!home && !away) continue;
+    const pf = home ? match.marcador.local : match.marcador.visitante;
+    const pc = home ? match.marcador.visitante : match.marcador.local;
+    games.push({ match, home, rival: home ? match.visitante : match.local, pf, pc,
+      result: pf > pc ? "V" : pf < pc ? "D" : "E" });
+  }
+  if (!games.length) return null;
+  games.sort((a, b) => (a.match.jornada ?? 999) - (b.match.jornada ?? 999) ||
+    fbmFixtureDateKey(a.match.fecha).localeCompare(fbmFixtureDateKey(b.match.fecha)) ||
+    String(a.match.hora || "").localeCompare(String(b.match.hora || "")));
+  const mean = key => games.reduce((sum, game) => sum + game[key], 0) / games.length;
+  let streak = 0;
+  const lastResult = games.at(-1).result;
+  for (let i = games.length - 1; i >= 0 && games[i].result === lastResult; i--) streak++;
+  const record = list => list.filter(game => game.result === "V").length + "-" +
+    list.filter(game => game.result === "D").length +
+    (list.some(game => game.result === "E")
+      ? "-" + list.filter(game => game.result === "E").length : "");
+  return { games, last5: games.slice(-5), streak: streak + lastResult,
+    pf: mean("pf"), pc: mean("pc"), diff: mean("pf") - mean("pc"),
+    home: record(games.filter(game => game.home)),
+    away: record(games.filter(game => !game.home)) };
+}
+
+function fbmFormNumber(value) {
+  return value.toFixed(1).replace(".", ",");
+}
+
+function renderFBMTeamForm(view, card, matches, teamName) {
+  const form = fbmTeamForm(matches, teamName);
+  if (!form) return;
+  view._fbmFormByTeam ||= {};
+  const state = view._fbmFormByTeam[teamName.trim().toLowerCase()] ||= { open: true, selected: null };
+  const section = view._element("section", "", "fbm-form");
+  const header = view._element("div", "", "fbm-form-header");
+  const toggle = view._element("button", "", "fbm-form-toggle");
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", String(state.open));
+  toggle.setAttribute("aria-label", "Forma del equipo");
+  toggle.append(view._element("span", "▾", "fbm-form-chevron"),
+    view._element("span", "Forma del equipo"));
+  const pills = view._element("div", "", "fbm-form-pills");
+  pills.append(view._element("span", "Últimos " + form.last5.length, "fbm-player-caption"));
+  for (const game of form.last5) {
+    const pill = view._element("span", game.result,
+      "fbm-form-pill fbm-form-pill-" + game.result.toLowerCase());
+    pill.title = [game.match.fecha, game.rival, game.pf + "–" + game.pc].filter(Boolean).join(" · ");
+    pills.append(pill);
+  }
+  header.append(toggle, pills);
+  const body = view._element("div", "", "fbm-form-body");
+  body.hidden = !state.open;
+  toggle.addEventListener("click", () => {
+    state.open = !state.open;
+    body.hidden = !state.open;
+    toggle.setAttribute("aria-expanded", String(state.open));
+  });
+  const stats = view._element("div", "", "fbm-form-stats");
+  for (const [label, value, cls] of [["Racha", form.streak, ""],
+      ["Puntos a favor", fbmFormNumber(form.pf), "fbm-form-pf"],
+      ["En contra", fbmFormNumber(form.pc), "fbm-form-pc"],
+      ["Diferencia", (form.diff > 0 ? "+" : "") + fbmFormNumber(form.diff), "fbm-form-diff"]]) {
+    const tile = view._element("div", "", "fbm-stat");
+    tile.append(view._element("strong", value, "fbm-stat-value " + cls),
+      view._element("span", label, "fbm-stat-label"));
+    stats.append(tile);
+  }
+  body.append(stats);
+  const legend = view._element("div", "", "fbm-form-legend");
+  for (const [label, color] of [["A favor", "#268bdf"], ["En contra", "#d9534f"]]) {
+    const item = view._element("span");
+    const swatch = view._element("i"); swatch.setAttribute("style", "background:" + color);
+    item.append(swatch, label);
+    legend.append(item);
+  }
+  legend.append(view._element("span", "por partido"));
+  body.append(legend);
+  const scroll = view._element("div", "", "fbm-form-scroll");
+  const bars = view._element("div", "", "fbm-form-bars");
+  const caption = view._element("p", "", "fbm-form-caption");
+  caption.setAttribute("aria-live", "polite");
+  const maximum = form.games.reduce((max, game) => Math.max(max, game.pf, game.pc), 1);
+  let selectedButton;
+  const selectors = [];
+  form.games.forEach((game, index) => {
+    const key = [game.match.jornada, game.match.fecha, game.rival].join("|");
+    const label = [Number.isInteger(game.match.jornada) ? "Jornada " + game.match.jornada : null,
+      game.match.fecha, game.rival, game.pf + "–" + game.pc].filter(Boolean).join(" · ");
+    const button = view._element("button", "", "fbm-form-game");
+    button.type = "button";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", "false");
+    const track = view._element("span", "", "fbm-form-track");
+    for (const [value, cls] of [[game.pf, "fbm-form-bar-pf"], [game.pc, "fbm-form-bar-pc"]]) {
+      const bar = view._element("i", "", "fbm-form-bar " + cls);
+      bar.setAttribute("style", "height:" + Math.max(2, value / maximum * 100) + "%");
+      track.append(bar);
+    }
+    button.append(track, view._element("span",
+      Number.isInteger(game.match.jornada) ? "J" + game.match.jornada : String(index + 1)));
+    const select = () => {
+      selectedButton?.setAttribute("aria-pressed", "false");
+      selectedButton = button;
+      button.setAttribute("aria-pressed", "true");
+      caption.textContent = label;
+      state.selected = key;
+    };
+    button.addEventListener("click", select);
+    selectors.push(select);
+    bars.append(button);
+    if (state.selected === key || (state.selected === null && index === form.games.length - 1)) select();
+  });
+  if (!selectedButton && selectors.length) selectors.at(-1)();
+  scroll.append(bars);
+  body.append(scroll, caption);
+  const splits = view._element("div", "", "fbm-form-splits");
+  for (const [label, value] of [["Como local", form.home], ["Como visitante", form.away]]) {
+    const split = view._element("div", "", "fbm-form-split");
+    split.append(view._element("span", label), view._element("strong", value));
+    splits.append(split);
+  }
+  body.append(splits);
+  section.append(header, body);
+  card.append(section);
 }
 
 function renderFBMPlayerPoints(view, details, games) {
@@ -1593,6 +1760,8 @@ class FBMCard extends HTMLElement {
         if (state.tab === "clasificacion" && !state.standings && state.busy)
           card.append(this._element("p", "Consultando clasificación…", "muted"));
         if (state.tab === "partidos") {
+          if (this._fixedMatchesAvailable(state, pinned.id))
+            renderFBMTeamForm(this, card, state.schedule.partidos, pinned.nombre);
           const subtabs = this._element("div", "", "fbm-tabs");
           for (const [name, title] of [["fases", "Fases"], ["jornadas", "Jornadas"]]) {
             const sub = this._element("button", title);
@@ -2525,6 +2694,7 @@ class FBMCompetitionCard extends HTMLElement {
         if (!this._matches) card.append(this._el("p", this._error || "Consultando el calendario archivado…", "muted"));
         else if (!this._matches.length) card.append(this._el("p", "No hay partidos archivados identificados para este equipo.", "muted"));
         else {
+          renderFBMTeamForm(this, card, this._matches, team.equipo);
           const rounds = [...new Set(this._matches.map(m => m.jornada)
             .filter(v => (typeof v === "number" && Number.isInteger(v)) ||
                          (typeof v === "string" && v.trim())))].map(String);
