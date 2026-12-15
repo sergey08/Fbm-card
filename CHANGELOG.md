@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.2.24b1 — Forma del equipo (beta)
+## v0.2.24 — Forma del equipo
 
 - Bloque minimizable «Forma del equipo» en la pestaña Partidos: últimos cinco resultados, racha, medias de puntos a favor/en contra, diferencia media y balance local/visitante.
 - Gráfico azul/rojo por jornada con detalle de fecha, rival y marcador al tocar una barra. Solo partidos con marcador archivado; sin descargas nuevas.
