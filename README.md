@@ -17,6 +17,7 @@ Al confirmar el seguimiento de una competición, se activa su sincronización au
 - Buscar equipos FBM y guardar favoritos; tarjetas independientes de búsqueda, equipo y competición.
 - Consultar los datos deportivos desde cuentas de Home Assistant sin privilegios de administrador; las acciones de configuración, diagnóstico y sincronización manual siguen protegidas.
 - Seguir varios grupos y consultar clasificaciones, jornadas, enfrentamientos y resultados oficiales.
+- Ver la forma de un equipo de un vistazo: últimos cinco resultados, racha, medias de puntos y gráfico por jornada (beta v0.2.24b1).
 - Mostrar escudos de equipos y fotografías de jugadores cuando existan imágenes oficiales verificadas.
 - Configurar los ajustes compatibles mediante un editor visual; YAML para opciones avanzadas.
 - Archivar datos localmente y actualizar grupos y jugadores de manera incremental.
