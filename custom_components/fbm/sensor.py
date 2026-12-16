@@ -277,7 +277,8 @@ def _read_competition_summary(path: str) -> dict:
             result.append({
                 "season_id": season, "phase_id": phase, "group_id": group_id,
                 "phase_name": phase_name, "group_name": group_name,
-                "team_name": team_name, "competition_name": competition_name,
+                "team_name": team_name, "followed_team": followed_team,
+                "competition_name": competition_name,
                 "teams": count_teams, "matches": count_matches,
                 "standings_at": standings[0] if standings else None,
                 "fixtures_at": fixtures[0] if fixtures else None,

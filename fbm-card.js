@@ -1,5 +1,9 @@
 const FBM_TEAM_CONTENT_STYLES = `
       .fbm-position{display:inline-flex;align-items:center;gap:2px;min-width:3.9em}
+      /* Followed team row: amber accent, distinct from the primary
+         colour and the leader, readable on light and dark themes. */
+      .fbm-current-team{background:color-mix(in srgb,#f59e0b 26%,var(--card-background-color,#fff))!important;box-shadow:inset 4px 0 #f59e0b}
+      .fbm-current-team .fbm-standing-name,.fbm-current-team .team{font-weight:800}
       .fbm-position-number{flex:0 0 1.5em;text-align:right;font-variant-numeric:tabular-nums}
       .fbm-position-icon{flex:0 0 2.2em;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
       .fbm-round-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 2px}
@@ -2347,7 +2351,6 @@ class FBMCard extends HTMLElement {
       .fbm-table-scroll .standings td{font-variant-numeric:tabular-nums;font-size:.82rem}
       .fbm-table-scroll .standings td:first-child{font-weight:700;color:var(--primary-color,#1976d2)}
       .fbm-standing-name{font-weight:600;line-height:1.35;min-width:145px;overflow-wrap:anywhere}
-      .fbm-table-scroll .fbm-current-team{background:color-mix(in srgb,var(--primary-color,#1976d2) 11%,var(--card-background-color,#fff));box-shadow:inset 3px 0 var(--primary-color,#1976d2)}
       ${FBM_TEAM_CONTENT_STYLES}
       .fbm-match-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:10px 0}
       .fbm-match-controls label{display:flex;flex:1 1 125px;flex-direction:column;gap:4px;font-size:.75rem;color:var(--secondary-text-color,#666)}
@@ -2571,7 +2574,7 @@ class FBMCompetitionCard extends HTMLElement {
     return button;
   }
 
-  _rankingTable(ranking, byRound) {
+  _rankingTable(ranking, byRound, followedName) {
     const selected = this._rankingRound ?? null;
     const rows = fbmRankingRoundRows(byRound, selected, ranking)
       .map(row => ({...ranking.find(item => item.equipo === row.equipo), ...row}));
@@ -2584,6 +2587,10 @@ class FBMCompetitionCard extends HTMLElement {
     thead.append(head); table.append(thead, tbody);
     for (const team of rows) {
       const row = this._el("tr"), name = this._el("td");
+      if (followedName && fbmCrestKey(team.equipo) === fbmCrestKey(followedName)) {
+        row.className = "fbm-current-team";
+        row.setAttribute("aria-label", "Tu equipo: " + (team.equipo || ""));
+      }
       name.append(this._teamButton(team));
       const position = this._el("td", "", "num");
       position.append(fbmPositionContent(
@@ -2978,7 +2985,8 @@ class FBMCompetitionCard extends HTMLElement {
       }
       card.append(tabs);
       if (this._detailTab === "clasificacion") {
-        card.append(this._rankingTable(ranking, group.ranking_by_round));
+        card.append(this._rankingTable(ranking, group.ranking_by_round,
+          group.followed_team || group.team_name));
       } else if (this._detailTab === "partidos") {
         if (!this._matches) card.append(this._el("p", this._error || "Consultando el calendario archivado…", "muted"));
         else if (!this._matches.length) card.append(this._el("p", "No hay partidos archivados identificados para este equipo.", "muted"));
@@ -3054,7 +3062,8 @@ class FBMCompetitionCard extends HTMLElement {
         const round = group.round_status?.[key];
         if (round != null) card.append(this._el("p", label + ": " + round, "muted"));
       }
-      if (ranking.length) card.append(this._rankingTable(ranking, group.ranking_by_round));
+      if (ranking.length) card.append(this._rankingTable(ranking, group.ranking_by_round,
+          group.followed_team || group.team_name));
       else card.append(this._el("p", "Clasificación pendiente de sincronizar.", "muted"));
       if (group.standings_at) card.append(this._el("p","Clasificación archivada: "+group.standings_at,"muted"));
       const results = Array.isArray(group.recent_results) ? group.recent_results : [];

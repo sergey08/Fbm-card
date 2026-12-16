@@ -4,7 +4,7 @@
 
 FBM Card combines a Home Assistant integration and Lovelace cards for public FBM basketball data: teams, competitions, fixtures, results, standings, rosters and available player statistics.
 
-- Follow several groups; standings show green/red position arrows versus the previous comparable archived round, a trophy for the leader and ‹ › navigation through past rounds reconstructed from archived results (since v0.2.25).
+- Follow several groups; standings show green/red position arrows versus the previous comparable archived round, a trophy for the leader, ‹ › navigation through past rounds reconstructed from archived results and the followed team's row highlighted in amber (since v0.2.25).
 - Next-match sensor and calendar per followed group, plus an `fbm_match_finished` event for automations (since v0.2.25). Archived data only, no extra FBM downloads.
 - Repair issues warn when refresh fails repeatedly, the phase/group changes or archived data goes stale (since v0.2.25).
 - Play-by-play with period, team and shirt-number filters; player chart with metric selector.
@@ -36,7 +36,7 @@ Al confirmar el seguimiento de una competición, se activa su sincronización au
 - Seguir varios grupos y consultar clasificaciones, jornadas, enfrentamientos y resultados oficiales.
 - Ver la forma de un equipo de un vistazo: últimos cinco resultados, racha, medias de puntos y gráfico por jornada (desde v0.2.24).
 - Sensor de próximo partido y calendario por grupo seguido, con evento `fbm_match_finished` para automatizaciones (desde v0.2.25). Solo datos archivados.
-- Flechas de posición en la clasificación, copa para el primero y navegación ‹ › por jornadas pasadas reconstruidas desde resultados archivados; avisos de reparación si los datos dejan de refrescarse o cambia la fase (desde v0.2.25).
+- Flechas de posición en la clasificación, copa para el primero, navegación ‹ › por jornadas pasadas reconstruidas desde resultados archivados y la fila del equipo seguido resaltada en ámbar; avisos de reparación si los datos dejan de refrescarse o cambia la fase (desde v0.2.25).
 - Filtros por equipo y dorsal en el jugada a jugada y selector de métrica en el gráfico del jugador (desde v0.2.25).
 - Interfaz en español e inglés con idioma automático de Home Assistant (`idioma: auto|es|en`, desde v0.2.25).
 - Mostrar escudos de equipos y fotografías de jugadores cuando existan imágenes oficiales verificadas.

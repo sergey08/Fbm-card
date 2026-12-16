@@ -167,3 +167,16 @@ test("standings round navigation never goes to future rounds", () => {
   ({nav} = navFor(1));
   assert.equal(nav.children[0].disabled, true);
 });
+
+test("followed team row is highlighted in every standings table", () => {
+  // Shared amber accent, distinct from the primary colour, bold name.
+  assert.match(source, /\.fbm-current-team\{background:color-mix\(in srgb,#f59e0b 26%/);
+  assert.match(source, /box-shadow:inset 4px 0 #f59e0b/);
+  assert.match(source, /\.fbm-current-team \.fbm-standing-name,\.fbm-current-team \.team\{font-weight:800\}/);
+  // Fixed-team table marks the pinned team; competition and team-detail
+  // tables mark the followed team of the group (current and past rounds,
+  // since rows come from the same round navigation).
+  assert.match(source, /pinned\?\.id && team\.id === pinned\.id/);
+  assert.match(source, /fbmCrestKey\(team\.equipo\) === fbmCrestKey\(followedName\)/);
+  assert.equal((source.match(/group\.followed_team \|\| group\.team_name/g) || []).length, 2);
+});

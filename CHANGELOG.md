@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.25b3 — Equipo seguido resaltado (beta)
+
+- La fila del equipo seguido se resalta en ámbar con borde izquierdo y nombre en negrita en todas las tablas de clasificación (competición, detalle y equipo fijo), en la jornada actual y en las pasadas.
+
 ## v0.2.25b2 — Columna de posición alineada (beta)
 
 - Corrección visual: columna POS de ancho fijo con hueco reservado para copa/flecha; los nombres de equipo quedan alineados en todas las filas. Navegación por jornada en la clasificación (‹ ›, sin futuras) con tablas reconstruidas desde resultados archivados y flechas respecto a la jornada anterior.
