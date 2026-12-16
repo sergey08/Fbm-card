@@ -19,7 +19,8 @@ from homeassistant.config_entries import ConfigEntry
 
 from .const import DOMAIN
 from .competition_coverage import read_coverage
-from .team_matches import anchor_team_name, next_match, position_deltas
+from .team_matches import (anchor_team_name, next_match, position_deltas,
+                           standings_by_round)
 
 SCAN_INTERVAL = timedelta(minutes=5)
 
@@ -281,6 +282,7 @@ def _read_competition_summary(path: str) -> dict:
                 "standings_at": standings[0] if standings else None,
                 "fixtures_at": fixtures[0] if fixtures else None,
                 "ranking": ranking,
+                "ranking_by_round": standings_by_round(matches, ranking),
                 "recent_results": recent_results,
                 "upcoming": _upcoming_fixtures(matches, now),
                 "past_fixtures": _upcoming_fixtures(matches, now, past=True),

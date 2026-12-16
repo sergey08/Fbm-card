@@ -131,3 +131,39 @@ test("language auto follows HA and config can force English", () => {
   assert.equal(fns.fbmTranslateText("Jornada 9"), "Round 9");
   assert.equal(fns.fbmTranslateText("Equipo Propio"), "Equipo Propio");
 });
+
+test("standings round navigation never goes to future rounds", () => {
+  const byRound = [1, 2, 3].map(jornada => ({jornada, clasificacion: []}));
+  const navFor = selected => {
+    const calls = [];
+    const nav = vm.runInNewContext(
+      source.slice(source.indexOf("function fbmRankingRoundNav("),
+        source.indexOf("function fbmFixtureCrestRange(")) +
+      "\nfbmRankingRoundNav")(
+        (tag, text = "", cls = "") => {
+          const el = new E(tag); el.textContent = text; el.className = cls;
+          el.addEventListener = (name, fn) => { el._click = fn; };
+          el.setAttribute = (name, value) => { el[name] = value; };
+          el.append = (...kids) => { el.children.push(...kids); };
+          return el;
+        }, byRound, selected, round => calls.push(round));
+    return {nav, calls};
+  };
+  // Current round: right disabled, left goes to last played round.
+  let {nav, calls} = navFor(null);
+  assert.equal(nav.children[1].textContent, "Jornada actual");
+  assert.equal(nav.children[2].disabled, true);
+  assert.equal(nav.children[0].disabled, false);
+  nav.children[0]._click();
+  assert.deepEqual(calls, [3]);
+  // Middle round: both ways; right from last returns to current.
+  ({nav, calls} = navFor(2));
+  nav.children[0]._click(); nav.children[2]._click();
+  assert.deepEqual(calls, [1, 3]);
+  ({nav, calls} = navFor(3));
+  nav.children[2]._click();
+  assert.deepEqual(calls, [null]);
+  // First round: left disabled.
+  ({nav} = navFor(1));
+  assert.equal(nav.children[0].disabled, true);
+});

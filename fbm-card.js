@@ -2,6 +2,10 @@ const FBM_TEAM_CONTENT_STYLES = `
       .fbm-position{display:inline-flex;align-items:center;gap:2px;min-width:3.9em}
       .fbm-position-number{flex:0 0 1.5em;text-align:right;font-variant-numeric:tabular-nums}
       .fbm-position-icon{flex:0 0 2.2em;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+      .fbm-round-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 2px}
+      .fbm-round-nav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--divider-color,#bbb);background:var(--card-background-color,transparent);color:inherit;font-size:1.15rem;cursor:pointer}
+      .fbm-round-nav button:disabled{opacity:.3;cursor:default}
+      .fbm-round-nav span{font-weight:700;min-width:9.5em;text-align:center}
       .fbm-player-person{display:flex;align-items:center;gap:8px;min-width:0}
       .fbm-player-photo{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;background:var(--secondary-background-color,#eee)}
       .fbm-fixture-side{display:flex;align-items:center;gap:7px;min-width:0}
@@ -163,6 +167,9 @@ const FBM_I18N_EN = {
   "No se pudieron cargar las jugadas. Cierra y vuelve a abrir para reintentar.":
     "Plays could not be loaded. Close and reopen to retry.",
   "Clasificación del grupo actual": "Current group standings",
+  "Jornada actual": "Current round",
+  "Jornada anterior": "Previous round",
+  "Jornada siguiente": "Next round",
   "No hay clasificación disponible.": "No standings available.",
   "Partidos del grupo": "Group matches", "Partidos del equipo": "Team matches",
   "Ver solo mi equipo": "Show only my team", "Ver todo el grupo": "Show whole group",
@@ -257,6 +264,42 @@ function fbmPositionContent(create, team) {
   }
   wrap.append(slot);
   return wrap;
+}
+
+// Round navigation for standings: null means the current official
+// table; past rounds come from archived results (standings_by_round).
+// The right arrow is disabled on the current round: no future rounds.
+function fbmRankingRoundNav(create, byRound, selected, onSelect) {
+  const rounds = (Array.isArray(byRound) ? byRound : [])
+    .filter(item => Number.isInteger(item?.jornada) &&
+      Array.isArray(item.clasificacion))
+    .sort((a, b) => a.jornada - b.jornada);
+  if (!rounds.length) return null;
+  const nav = create("div", "", "fbm-round-nav");
+  const index = selected == null ? -1
+    : rounds.findIndex(item => item.jornada === selected);
+  const prev = create("button", "‹");
+  prev.type = "button";
+  prev.setAttribute("aria-label", "Jornada anterior");
+  prev.disabled = index === 0;
+  prev.addEventListener("click", () => onSelect(
+    index === -1 ? rounds.at(-1).jornada : rounds[index - 1].jornada));
+  const label = create("span",
+    selected == null ? "Jornada actual" : "Jornada " + selected);
+  const next = create("button", "›");
+  next.type = "button";
+  next.setAttribute("aria-label", "Jornada siguiente");
+  next.disabled = selected == null;
+  next.addEventListener("click", () => onSelect(
+    index >= rounds.length - 1 ? null : rounds[index + 1].jornada));
+  nav.append(prev, label, next);
+  return nav;
+}
+function fbmRankingRoundRows(byRound, selected, fallback) {
+  if (selected == null) return fallback;
+  const round = (Array.isArray(byRound) ? byRound : [])
+    .find(item => item?.jornada === selected);
+  return Array.isArray(round?.clasificacion) ? round.clasificacion : fallback;
 }
 
 function fbmFixtureCrestRange(matches) {
@@ -1338,6 +1381,7 @@ class FBMCard extends HTMLElement {
         data?.found !== true || !Array.isArray(data.standings?.clasificacion))
       return false;
     state.standings = data.standings.clasificacion;
+    state.standingsByRound = data.standings.clasificacion_por_jornada || null;
     state.lastStandingsUpdate = Date.now();
     if (Array.isArray(data.fixtures?.partidos)) {
       state.schedule = data.fixtures;
@@ -1780,6 +1824,7 @@ class FBMCard extends HTMLElement {
   _resetTeamData(state) {
     Object.assign(state, {
       archivedData: false, lastArchiveCheck: 0, schedule: null, standings: null,
+      standingsByRound: null, rankingRound: null,
       recoveredCrest: "", crestLookup: false, fixtureCrests: null, fixtureCrestLookup: false,
       players: null, playerDetail: null, playerStats: null, photoDiagnostic: null,
       lastStandingsUpdate: 0, lastPlayersUpdate: 0, lastScheduleUpdate: 0,
@@ -2196,6 +2241,11 @@ class FBMCard extends HTMLElement {
         card.append(this._element("h3", "Clasificación del grupo actual"));
         if (!state.standings.length) card.append(this._element("p", "No hay clasificación disponible.", "muted"));
         else {
+          const roundNav = fbmRankingRoundNav(
+            (tag, text, cls) => this._element(tag, text, cls),
+            state.standingsByRound, state.rankingRound ?? null,
+            round => { state.rankingRound = round; this._render(); });
+          if (roundNav) card.append(roundNav);
           const scroll = this._element("div", "", "fbm-table-scroll");
           const table = document.createElement("table"); table.className = "standings";
           const head = document.createElement("tr");
@@ -2205,7 +2255,7 @@ class FBMCard extends HTMLElement {
           }
           const thead = document.createElement("thead"); thead.append(head); table.append(thead);
           const body = document.createElement("tbody");
-          for (const team of state.standings) {
+          for (const team of fbmRankingRoundRows(state.standingsByRound, state.rankingRound ?? null, state.standings)) {
             const row = document.createElement("tr");
             if (pinned?.id && team.id === pinned.id) {
               row.className = "fbm-current-team";
@@ -2521,7 +2571,10 @@ class FBMCompetitionCard extends HTMLElement {
     return button;
   }
 
-  _rankingTable(ranking) {
+  _rankingTable(ranking, byRound) {
+    const selected = this._rankingRound ?? null;
+    const rows = fbmRankingRoundRows(byRound, selected, ranking)
+      .map(row => ({...ranking.find(item => item.equipo === row.equipo), ...row}));
     const table = this._el("table"), head = this._el("tr");
     for (const [name, numeric] of [["Pos.", true], ["Equipo", false], ["PJ", true], ["G", true], ["P", true], ["Pts", true]]) {
       const th = this._el("th", name, numeric ? "num" : "");
@@ -2529,7 +2582,7 @@ class FBMCompetitionCard extends HTMLElement {
     }
     const thead = this._el("thead"), tbody = this._el("tbody");
     thead.append(head); table.append(thead, tbody);
-    for (const team of ranking) {
+    for (const team of rows) {
       const row = this._el("tr"), name = this._el("td");
       name.append(this._teamButton(team));
       const position = this._el("td", "", "num");
@@ -2540,7 +2593,14 @@ class FBMCompetitionCard extends HTMLElement {
         this._el("td", team.perdidos ?? "", "num"), this._el("td", team.puntos ?? "", "num"));
       tbody.append(row);
     }
-    return table;
+    const nav = fbmRankingRoundNav(
+      (tag, text, cls) => this._el(tag, text, cls),
+      byRound, selected,
+      round => { this._rankingRound = round; this._render(); });
+    if (!nav) return table;
+    const wrap = this._el("div");
+    wrap.append(nav, table);
+    return wrap;
   }
 
   async _openTeam(team) {
@@ -2918,7 +2978,7 @@ class FBMCompetitionCard extends HTMLElement {
       }
       card.append(tabs);
       if (this._detailTab === "clasificacion") {
-        card.append(this._rankingTable(ranking));
+        card.append(this._rankingTable(ranking, group.ranking_by_round));
       } else if (this._detailTab === "partidos") {
         if (!this._matches) card.append(this._el("p", this._error || "Consultando el calendario archivado…", "muted"));
         else if (!this._matches.length) card.append(this._el("p", "No hay partidos archivados identificados para este equipo.", "muted"));
@@ -2994,7 +3054,7 @@ class FBMCompetitionCard extends HTMLElement {
         const round = group.round_status?.[key];
         if (round != null) card.append(this._el("p", label + ": " + round, "muted"));
       }
-      if (ranking.length) card.append(this._rankingTable(ranking));
+      if (ranking.length) card.append(this._rankingTable(ranking, group.ranking_by_round));
       else card.append(this._el("p", "Clasificación pendiente de sincronizar.", "muted"));
       if (group.standings_at) card.append(this._el("p","Clasificación archivada: "+group.standings_at,"muted"));
       const results = Array.isArray(group.recent_results) ? group.recent_results : [];

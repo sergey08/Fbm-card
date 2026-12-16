@@ -218,3 +218,90 @@ def position_deltas(current: list[dict],
         if key in before and type(row.get("posicion")) is int:
             deltas[key] = before[key] - row["posicion"]
     return deltas
+
+
+def standings_by_round(matches: list[dict], ranking: list[dict]) -> list[dict]:
+    """Cumulative standings after each round, from archived results.
+
+    Points: 2 per win, 1 per loss (FBM league scoring; a draw, which
+    basketball does not normally produce, counts 1 each). Tie-break:
+    points, then overall point difference, then points scored, then
+    team name. The official FBM table may break ties head-to-head, so
+    past-round tables are a close reconstruction, while the current
+    table shown by default remains the official archived one.
+    Each row carries ``delta_posicion`` versus the previous round.
+    """
+    teams = {}
+    for row in ranking or []:
+        if isinstance(row, dict) and isinstance(row.get("equipo"), str):
+            teams[row["equipo"]] = {"id": row.get("id"),
+                                    "equipo": row["equipo"],
+                                    "escudo": row.get("escudo")}
+    scored = []
+    for match in matches or []:
+        if not isinstance(match, dict):
+            continue
+        score = match.get("marcador")
+        if not isinstance(score, dict):
+            continue
+        if type(score.get("local")) is not int or \
+                type(score.get("visitante")) is not int:
+            continue
+        if type(match.get("jornada")) is not int or match["jornada"] < 1:
+            continue
+        if match.get("local") not in teams or \
+                match.get("visitante") not in teams:
+            continue
+        scored.append(match)
+    if not teams or not scored:
+        return []
+    stats = {name: {"jugados": 0, "ganados": 0, "perdidos": 0,
+                    "puntos": 0, "favor": 0, "contra": 0}
+             for name in teams}
+    result = []
+    previous_positions = {}
+    for round_number in range(1, max(m["jornada"] for m in scored) + 1):
+        for match in scored:
+            if match["jornada"] != round_number:
+                continue
+            home, away = match["local"], match["visitante"]
+            hs, as_ = match["marcador"]["local"], match["marcador"]["visitante"]
+            for name, scored_pts, conceded in ((home, hs, as_),
+                                               (away, as_, hs)):
+                row = stats[name]
+                row["jugados"] += 1
+                row["favor"] += scored_pts
+                row["contra"] += conceded
+            if hs > as_:
+                stats[home].update(ganados=stats[home]["ganados"] + 1,
+                                   puntos=stats[home]["puntos"] + 2)
+                stats[away].update(perdidos=stats[away]["perdidos"] + 1,
+                                   puntos=stats[away]["puntos"] + 1)
+            elif as_ > hs:
+                stats[away].update(ganados=stats[away]["ganados"] + 1,
+                                   puntos=stats[away]["puntos"] + 2)
+                stats[home].update(perdidos=stats[home]["perdidos"] + 1,
+                                   puntos=stats[home]["puntos"] + 1)
+            else:
+                for name in (home, away):
+                    stats[name]["puntos"] += 1
+        ordered = sorted(
+            teams.values(),
+            key=lambda t: (-stats[t["equipo"]]["puntos"],
+                           -(stats[t["equipo"]]["favor"]
+                             - stats[t["equipo"]]["contra"]),
+                           -stats[t["equipo"]]["favor"],
+                           t["equipo"]))
+        table = []
+        for index, team in enumerate(ordered, start=1):
+            row = {**team, "posicion": index,
+                   **{k: stats[team["equipo"]][k] for k in
+                      ("jugados", "ganados", "perdidos", "puntos")}}
+            before = previous_positions.get(team["equipo"])
+            if before is not None and before != index:
+                row["delta_posicion"] = before - index
+            table.append(row)
+        previous_positions = {row["equipo"]: row["posicion"]
+                              for row in table}
+        result.append({"jornada": round_number, "clasificacion": table})
+    return result

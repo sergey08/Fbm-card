@@ -85,6 +85,33 @@ class TeamMatchesTests(unittest.TestCase):
         self.assertEqual(mod.position_deltas(current, []), {})
         self.assertEqual(mod.position_deltas(current, [intra]), {})
 
+    def test_standings_by_round_points_and_deltas(self):
+        ranking = [{"id": "a", "equipo": "A"}, {"id": "b", "equipo": "B"},
+                   {"id": "c", "equipo": "C"}]
+        matches = [
+            {"jornada": 1, "local": "A", "visitante": "B",
+             "marcador": {"local": 50, "visitante": 40}},
+            {"jornada": 1, "local": "C", "visitante": "A",
+             "marcador": {"local": 30, "visitante": 60}},
+            {"jornada": 2, "local": "B", "visitante": "C",
+             "marcador": {"local": 70, "visitante": 20}},
+            {"jornada": 2, "local": "A", "visitante": "B",
+             "marcador": {"local": 10, "visitante": 90}},
+            {"jornada": 3, "local": "A", "visitante": "C",
+             "marcador": None},
+        ]
+        rounds = mod.standings_by_round(matches, ranking)
+        self.assertEqual([r["jornada"] for r in rounds], [1, 2])
+        first = rounds[0]["clasificacion"]
+        self.assertEqual([(r["equipo"], r["puntos"]) for r in first],
+                         [("A", 4), ("B", 1), ("C", 1)])
+        self.assertNotIn("delta_posicion", first[0])
+        second = rounds[1]["clasificacion"]
+        self.assertEqual([r["equipo"] for r in second], ["B", "A", "C"])
+        deltas = {r["equipo"]: r.get("delta_posicion") for r in second}
+        self.assertEqual(deltas, {"B": 1, "A": -1, "C": None})
+        self.assertEqual(mod.standings_by_round([], ranking), [])
+
 
 if __name__ == "__main__":
     unittest.main()

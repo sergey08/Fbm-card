@@ -2,7 +2,7 @@
 
 ## v0.2.25b2 — Columna de posición alineada (beta)
 
-- Corrección visual: columna POS de ancho fijo con hueco reservado para copa/flecha; los nombres de equipo quedan alineados en todas las filas. Sin cambios funcionales respecto a la b1.
+- Corrección visual: columna POS de ancho fijo con hueco reservado para copa/flecha; los nombres de equipo quedan alineados en todas las filas. Navegación por jornada en la clasificación (‹ ›, sin futuras) con tablas reconstruidas desde resultados archivados y flechas respecto a la jornada anterior.
 
 ## v0.2.25b1 — Próximo partido, flechas, filtros e inglés (beta)
 
