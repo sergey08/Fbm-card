@@ -18,6 +18,13 @@ from homeassistant.helpers.storage import Store
 from .competition_sync import sync_group
 from .competition_player_stats import sync_player_stats_batch
 from .competition_refresh_policy import should_poll_group
+from .const import DOMAIN
+from .team_matches import RESULT_EVENT, anchor_team_name, newly_finished
+
+# Repair issue after this many consecutive failed group refreshes;
+# competition_changed (phase/group change) warns immediately.
+FAILURE_ISSUE_THRESHOLD = 3
+STALE_SNAPSHOT_AGE = timedelta(days=8)
 
 GROUP_INTERVAL = timedelta(minutes=5)
 PLAYER_INTERVAL = timedelta(minutes=10)
@@ -49,6 +56,8 @@ class CompetitionAutoUpdater:
         self._player_lock = asyncio.Lock()
         self._store_lock = asyncio.Lock()
         self.group_checked_at = {}
+        self._consecutive_failures = {}
+        self._reported_matches = set()
         self.health = {"groups": {"status": "pending", "last_run": None},
                        "players": {"status": "pending", "last_run": None}}
 
@@ -74,6 +83,34 @@ class CompetitionAutoUpdater:
             # interfere with already archived competition snapshots.
             pass
         async_dispatcher_send(self.hass, f"fbm_competitions_refresh_{self.entry_id}")
+
+    def _issue(self, group, key, placeholders):
+        try:
+            from homeassistant.helpers import issue_registry as ir
+            ir.async_create_issue(
+                self.hass, DOMAIN,
+                f"{self.entry_id}_{key}_{group['group_id']}",
+                is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                translation_key=key,
+                translation_placeholders=placeholders)
+        except Exception:
+            pass
+
+    def _clear_issues(self, group):
+        try:
+            from homeassistant.helpers import issue_registry as ir
+            for key in ("refresh_failed", "competition_changed",
+                        "stale_snapshot"):
+                ir.async_delete_issue(
+                    self.hass, DOMAIN,
+                    f"{self.entry_id}_{key}_{group['group_id']}")
+        except Exception:
+            pass
+
+    def _group_placeholders(self, group):
+        return {"team": group.get("team_name") or "FBM",
+                "group": group.get("group_name") or "",
+                "phase": group.get("phase_name") or ""}
 
     async def async_start(self, groups: bool, players: bool):
         # Restore diagnostics independently of work cursors after a restart.
@@ -356,6 +393,24 @@ class CompetitionAutoUpdater:
         except ValueError:
             full_rosters_due = True
         now = date.today()
+        previous_matches = []
+        try:
+            before = await self.hass.async_add_executor_job(
+                archive.latest, identity, "fixtures")
+            if before:
+                previous_matches = before.get("payload", {}).get(
+                    "partidos") or []
+                observed = before.get("observed_at")
+                if observed:
+                    stamp = datetime.fromisoformat(
+                        str(observed).replace("Z", "+00:00"))
+                    if stamp.tzinfo is not None and \
+                            datetime.now(timezone.utc) - stamp \
+                            > STALE_SNAPSHOT_AGE:
+                        self._issue(group, "stale_snapshot",
+                                    self._group_placeholders(group))
+        except Exception:
+            previous_matches = []
         try:
             response = await sync_group(
                 self.client, archive, group["anchor_team_id"],
@@ -384,6 +439,46 @@ class CompetitionAutoUpdater:
                 await self._save_state({"group_checked_at": checks,
                                         "group_partial_at": partial_groups})
                 self.group_checked_at = checks
+            if status == "competition_changed":
+                self._issue(group, "competition_changed",
+                            self._group_placeholders(group))
+            elif status in ("ok", "partial"):
+                self._consecutive_failures.pop(group_id, None)
+                self._clear_issues(group)
+                # Fire one bus event per newly finished anchor match.
+                try:
+                    after = await self.hass.async_add_executor_job(
+                        archive.latest, identity, "fixtures")
+                    standings = await self.hass.async_add_executor_job(
+                        archive.latest, identity, "standings")
+                    ranking = (standings or {}).get("payload", {}).get(
+                        "clasificacion") or []
+                    team = anchor_team_name(group, ranking)
+                    current = (after or {}).get("payload", {}).get(
+                        "partidos") or []
+                    for match in newly_finished(
+                            previous_matches, current, team):
+                        dedupe = f"{group_id}:{match.get('id')}"
+                        if dedupe in self._reported_matches:
+                            continue
+                        self._reported_matches.add(dedupe)
+                        self.hass.bus.async_fire(RESULT_EVENT, {
+                            **match,
+                            "group_name": group.get("group_name"),
+                            "phase_name": group.get("phase_name"),
+                            "competition_name":
+                                group.get("competition_name")})
+                    if len(self._reported_matches) > 500:
+                        self._reported_matches = set(
+                            list(self._reported_matches)[-250:])
+                except Exception:
+                    pass
+            else:
+                failures = self._consecutive_failures.get(group_id, 0) + 1
+                self._consecutive_failures[group_id] = failures
+                if failures >= FAILURE_ISSUE_THRESHOLD:
+                    self._issue(group, "refresh_failed",
+                                self._group_placeholders(group))
             await self._mark("groups", status if status in ("ok", "partial") else "failed")
             if status in ("ok", "partial"):
                 if self._players_enabled and response.get("roster_records_written", 0):
@@ -399,6 +494,11 @@ class CompetitionAutoUpdater:
         except Exception:
             # Never leak service errors, IDs or player details into HA state.
             # The archive retains the last successful snapshot.
+            failures = self._consecutive_failures.get(group_id, 0) + 1
+            self._consecutive_failures[group_id] = failures
+            if failures >= FAILURE_ISSUE_THRESHOLD:
+                self._issue(group, "refresh_failed",
+                            self._group_placeholders(group))
             await self._mark("groups", "failed")
             return
 

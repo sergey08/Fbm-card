@@ -239,11 +239,11 @@ test("recent results share the blue scoreboard and archived crests",async()=>{
   const timeline = walk(c.shadowRoot, x=>x.className==="fbm-timeline")[0];
   assert.equal(timeline.hidden, false);
   assert.ok(walk(timeline, x=>x.textContent==="Equipo B · #7").length);
-  timeline.children[0].value="2";
-  timeline.children[0].listeners.change();
+  timeline.children[0].children[0].value="2";
+  timeline.children[0].children[0].listeners.change();
   assert.ok(walk(timeline, x=>x.textContent==="Canasta +2").length);
-  timeline.children[0].value="all";
-  timeline.children[0].listeners.change();
+  timeline.children[0].children[0].value="all";
+  timeline.children[0].children[0].listeners.change();
   assert.equal(walk(timeline, x=>x.className==="fbm-event").length, 2);
   await button.listeners.click();
   assert.equal(timeline.hidden, true);
@@ -265,8 +265,8 @@ test("marcador cerrado al cruzar 50 en minibasket y aviso en periodos posteriore
   render(view, panel, {marcador:{local:68,visitante:17}}, events);
   const notices = () => walk(panel, x=>x.className==="fbm-closed");
   assert.match(notices()[0].textContent, /Marcador cerrado · 68–17 · Periodo 4 · 00:00/);
-  panel.children[0].value="5";
-  panel.children[0].listeners.change();
+  panel.children[0].children[0].value="5";
+  panel.children[0].children[0].listeners.change();
   assert.equal(notices().length, 1);
   render(view, panel, {marcador:{local:68,visitante:17}}, events.slice(0,2));
   assert.equal(notices().length, 0);
@@ -282,8 +282,8 @@ test("faltas por equipo y dorsal entre periodos y tanteo destacado", () => {
     {period:2, action:"CANASTA-2P", side:"local", score:[2,0]},
     {period:2, action:"CANASTA-3P", side:"visitante", score:[2,3]}
   ]);
-  panel.children[0].value="2";
-  panel.children[0].listeners.change();
+  panel.children[0].children[0].value="2";
+  panel.children[0].children[0].listeners.change();
   const rows = walk(panel, x=>x.className==="fbm-event");
   assert.equal(rows[0].attributes["data-side"], "visitante");
   assert.equal(rows[0].children[1].textContent, "Falta cometida (1)");

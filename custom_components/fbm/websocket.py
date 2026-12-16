@@ -14,6 +14,7 @@ import probatio
 from homeassistant.components import websocket_api
 
 from .const import DOMAIN
+from .team_matches import standings_by_round
 
 
 def _client(hass, entry_id):
@@ -468,9 +469,14 @@ def _offline_team_summary(archive_path, archive_factory, team_id):
     if not matches:
         return {"found": False}
     standings, fixtures = matches[0]
+    standings_payload = dict(standings["payload"])
+    if fixtures:
+        standings_payload["clasificacion_por_jornada"] = standings_by_round(
+            fixtures["payload"].get("partidos", []),
+            standings_payload.get("clasificacion", []))
     return {
         "found": True,
-        "standings": standings["payload"],
+        "standings": standings_payload,
         "fixtures": fixtures["payload"] if fixtures else None,
         "observed_at": {
             "standings": standings["observed_at"],

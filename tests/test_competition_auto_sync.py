@@ -60,6 +60,19 @@ def import_part(name):
     spec.loader.exec_module(mod)
     return mod
 
+issue_name="homeassistant.helpers.issue_registry"
+issue_mod=types.ModuleType(issue_name)
+created_issues=[]; deleted_issues=[]
+class _Severity:
+    WARNING="warning"
+issue_mod.IssueSeverity=_Severity
+issue_mod.async_create_issue=lambda hass,domain,issue_id,**kw: created_issues.append((domain,issue_id,kw))
+issue_mod.async_delete_issue=lambda hass,domain,issue_id: deleted_issues.append((domain,issue_id))
+sys.modules[issue_name]=issue_mod
+helpers_mod=sys.modules.setdefault(
+    "homeassistant.helpers",types.ModuleType("homeassistant.helpers"))
+helpers_mod.issue_registry=issue_mod
+
 Archive=import_part("competition_archive").CompetitionArchive
 import_part("competition_sync")
 import_part("competition_player_stats")
@@ -77,6 +90,25 @@ class Hass:
 
 class FakeClient:
     pass
+
+class RepairIssueTests(unittest.TestCase):
+    def test_issue_created_once_per_group_and_cleared(self):
+        created_issues.clear(); deleted_issues.clear()
+        updater=mod.CompetitionAutoUpdater(
+            Hass(),"entry",FakeClient(),"/tmp/x.sqlite",Archive)
+        group={"group_id":"group","team_name":"Pinto",
+               "group_name":"Grupo 16","phase_name":"PRIMERA FASE"}
+        updater._issue(group,"competition_changed",
+                       updater._group_placeholders(group))
+        self.assertEqual(len(created_issues),1)
+        domain,issue_id,kwargs=created_issues[0]
+        self.assertEqual(domain,"fbm")
+        self.assertEqual(issue_id,"entry_competition_changed_group")
+        self.assertEqual(kwargs["translation_key"],"competition_changed")
+        self.assertEqual(kwargs["translation_placeholders"]["team"],"Pinto")
+        updater._clear_issues(group)
+        self.assertEqual(len(deleted_issues),3)
+        self.assertEqual(mod.FAILURE_ISSUE_THRESHOLD,3)
 
 class AutoTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -534,7 +566,7 @@ class AutoTests(unittest.IsolatedAsyncioTestCase):
         setup=init_source.split("async def async_setup_entry(",1)[1].split(
             "async def async_unload_entry(",1)[0]
         options_pos=setup.index('["auto_sync_flags"] = (')
-        platform_pos=setup.index('async_forward_entry_setups(entry, ["sensor"])')
+        platform_pos=setup.index('async_forward_entry_setups(entry, ["sensor", "calendar"])')
         self.assertLess(options_pos, platform_pos)
         self.assertLess(setup.index('await service.async_start('), platform_pos)
 

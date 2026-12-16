@@ -1,4 +1,15 @@
 const FBM_TEAM_CONTENT_STYLES = `
+      .fbm-position{display:inline-flex;align-items:center;gap:2px;min-width:3.9em}
+      /* Followed team row: amber accent, distinct from the primary
+         colour and the leader, readable on light and dark themes. */
+      .fbm-current-team{background:color-mix(in srgb,#f59e0b 26%,var(--card-background-color,#fff))!important;box-shadow:inset 4px 0 #f59e0b}
+      .fbm-current-team .fbm-standing-name,.fbm-current-team .team{font-weight:800}
+      .fbm-position-number{flex:0 0 1.5em;text-align:right;font-variant-numeric:tabular-nums}
+      .fbm-position-icon{flex:0 0 2.2em;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+      .fbm-round-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 2px}
+      .fbm-round-nav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--divider-color,#bbb);background:var(--card-background-color,transparent);color:inherit;font-size:1.15rem;cursor:pointer}
+      .fbm-round-nav button:disabled{opacity:.3;cursor:default}
+      .fbm-round-nav span{font-weight:700;min-width:9.5em;text-align:center}
       .fbm-player-person{display:flex;align-items:center;gap:8px;min-width:0}
       .fbm-player-photo{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;background:var(--secondary-background-color,#eee)}
       .fbm-fixture-side{display:flex;align-items:center;gap:7px;min-width:0}
@@ -117,6 +128,182 @@ function fbmFixtureDateKey(value) {
 
 function fbmCrestKey(name) {
   return typeof name === "string" ? name.trim().toUpperCase() : "";
+}
+
+// Interface language: config `idioma: auto|es|en` (default auto follows
+// the Home Assistant user language; anything else falls back to Spanish,
+// the language of the FBM data itself).
+const FBM_I18N_EN = {
+  "Partidos": "Matches", "Clasificación": "Standings", "Jugadores": "Players",
+  "Equipo": "Team", "Pos.": "Pos.", "PJ": "P", "G": "W", "Pts": "Pts",
+  "Jugada a jugada": "Play by play", "Mapa de tiro": "Shot map",
+  "Forma del equipo": "Team form", "Últimos 5": "Last 5", "Racha": "Streak",
+  "Puntos a favor": "Points for", "En contra": "Against",
+  "Diferencia": "Difference", "A favor": "For", "por partido": "per game",
+  "Como local": "At home", "Como visitante": "Away", "Próximo:": "Next:",
+  "Ver ficha": "View profile", "Cerrar ficha": "Close profile",
+  "Partidos con estadísticas": "Games with stats",
+  "Puntos por partido": "Points per game", "Puntos": "Points",
+  "Asist.": "Ast.", "Faltas": "Fouls", "F. recib.": "F. drawn",
+  "Rebotes": "Rebounds", "Reb. def.": "Def. reb.", "Reb. of.": "Off. reb.",
+  "Recup.": "Steals", "Pérdidas": "Turnovers", "Valoración": "Rating",
+  "Puntos totales": "Total points", "Min/partido": "Min/game",
+  "Faltas/partido": "Fouls/game", "Puntos/partido": "Points/game",
+  "Consultar estadísticas por partido": "Load per-game stats",
+  "Rival sin indicar": "Opponent not listed", "Fecha pendiente": "Date pending",
+  "Partido completo": "Full game", "Todos los equipos": "All teams",
+  "Todos los jugadores": "All players", "Equipo del filtro": "Team filter",
+  "Jugador del filtro": "Player filter", "Periodo del partido": "Game period",
+  "Marcador cerrado": "Score closed", "de diferencia": "point margin",
+  "Entra": "In", "Sale": "Out", "Tiro libre +1": "Free throw +1",
+  "Canasta +2": "Basket +2", "Triple +3": "Three-pointer +3",
+  "Falta cometida": "Foul committed", "Falta recibida": "Foul drawn",
+  "Tiro libre fallado": "Missed free throw",
+  "Tiro de dos fallado": "Missed two-pointer",
+  "Triple fallado": "Missed three-pointer", "Un tiro libre": "One free throw",
+  "Dos tiros libres": "Two free throws", "Tres tiros libres": "Three free throws",
+  "Tiempo muerto solicitado": "Timeout requested",
+  "Tiempo muerto cancelado": "Timeout cancelled",
+  "Inicio del periodo": "Period start", "Fin del periodo": "Period end",
+  "Inicio del partido": "Game start", "Fin del partido": "Game end",
+  "Consultando jugadas…": "Loading plays…",
+  "La FBM no ha publicado jugadas para este partido.": "FBM has not published plays for this game.",
+  "No se pudieron cargar las jugadas. Cierra y vuelve a abrir para reintentar.":
+    "Plays could not be loaded. Close and reopen to retry.",
+  "Clasificación del grupo actual": "Current group standings",
+  "Jornada actual": "Current round",
+  "Jornada anterior": "Previous round",
+  "Jornada siguiente": "Next round",
+  "No hay clasificación disponible.": "No standings available.",
+  "Partidos del grupo": "Group matches", "Partidos del equipo": "Team matches",
+  "Ver solo mi equipo": "Show only my team", "Ver todo el grupo": "Show whole group",
+  "No hay partidos que coincidan con la selección.": "No matches for this selection.",
+  "Volver a la búsqueda": "Back to search", "Sin equipo seleccionado": "No team selected",
+  "★ Quitar de favoritos": "★ Remove from favourites",
+  "☆ Añadir a favoritos": "☆ Add to favourites",
+  "Seleccionar equipo": "Select team", "Seleccionar equipo:": "Select team:",
+  "Consultar ficha oficial en FBM": "View official FBM page",
+  "No hay partidos disponibles.": "No matches available.", "Pendiente": "Pending",
+  "Título": "Title", "Tipo de tarjeta": "Card type",
+  "Buscar equipos": "Search teams", "Competición": "Competition",
+  "Equipo fijo": "Fixed team", "Próximos partidos": "Upcoming matches",
+  "Seguir jugador": "Follow player", "Selecciona un tipo": "Select a type",
+  "Sensor de competiciones": "Competitions sensor",
+  "Pestaña inicial": "Initial tab", "Competición inicial": "Initial competition",
+  "Buscar por": "Search by", "Nombre y apellidos": "Full name",
+  "Opciones avanzadas": "Advanced options", "Idioma": "Language",
+  "Automático (Home Assistant)": "Automatic (Home Assistant)",
+  "Español": "Spanish", "Inglés": "English",
+  "Elige el equipo con el buscador de abajo.": "Choose the team with the search below.",
+  "Jornada sin indicar": "Round not listed", "Hora por confirmar": "Time to confirm",
+  "Local sin indicar": "Home team not listed",
+  "Visitante sin indicar": "Away team not listed",
+  "Métrica del gráfico": "Chart metric"
+};
+function fbmLanguage(config, hass) {
+  const forced = config?.idioma;
+  if (forced === "es" || forced === "en") return forced;
+  const raw = hass?.language || hass?.locale?.language || "es";
+  return String(raw).toLowerCase().split("-")[0] === "en" ? "en" : "es";
+}
+function fbmTranslateText(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+  let out = FBM_I18N_EN[trimmed];
+  if (!out) {
+    out = trimmed
+      .replace(/^Periodo (\d+)$/, "Period $1")
+      .replace(/^Jornada (\d+)$/, "Round $1")
+      .replace(/^(\d+) acciones$/, "$1 actions")
+      .replace(/^(\d+) jugadores · Datos oficiales FBM$/, "$1 players · Official FBM data")
+      .replace(/^Temporada (.+)$/, "Season $1")
+      .replace(/^Equipo configurado: (.+)$/, "Configured team: $1")
+      .replace(/^Partidos con estadísticas \((\d+)\)$/, "Games with stats ($1)")
+      .replace(/^Actualizado: (.+)$/, "Updated: $1")
+      .replace(/^Tu equipo: (.+)$/, "Your team: $1");
+    if (out === trimmed) return text;
+  }
+  return text.replace(trimmed, out);
+}
+function fbmTranslateTree(root, language) {
+  if (language !== "en" || !root) return;
+  const walk = node => {
+    if (!node) return;
+    if (node.nodeType === 3) { node.textContent = fbmTranslateText(node.textContent); return; }
+    for (const attr of ["aria-label", "title", "placeholder"]) {
+      const value = node.getAttribute?.(attr);
+      if (value) node.setAttribute(attr, fbmTranslateText(value));
+    }
+    for (const child of [...(node.childNodes || [])]) walk(child);
+  };
+  walk(root);
+}
+// Position cell: trophy for the leader, green/red arrow when the archived
+// snapshots show a climb/drop versus the previous comparable round.
+function fbmPositionContent(create, team) {
+  // Fixed-width number plus an always-present icon slot, so team names
+  // stay aligned whether the row shows a trophy, an arrow or nothing.
+  const wrap = create("span", "", "fbm-position");
+  wrap.append(create("span", String(team.posicion ?? "—"),
+    "fbm-position-number"));
+  const slot = create("span", "", "fbm-position-icon");
+  if (team.posicion === 1) {
+    const cup = create("span", "🏆", "fbm-cup");
+    cup.setAttribute("aria-label", "Primero");
+    cup.title = "Primero";
+    slot.append(cup);
+  }
+  const delta = team.delta_posicion;
+  if (Number.isInteger(delta) && delta !== 0) {
+    const up = delta > 0;
+    const arrow = create("span", up ? "↑" : "↓",
+      up ? "fbm-pos-up" : "fbm-pos-down");
+    arrow.setAttribute("style", "color:" + (up ? "#2e9e5b" : "#d9534f") +
+      ";font-weight:800");
+    arrow.title = (up ? "Sube " : "Baja ") + Math.abs(delta) +
+      (Math.abs(delta) === 1 ? " puesto" : " puestos") +
+      " respecto a la jornada anterior";
+    arrow.setAttribute("aria-label", arrow.title);
+    slot.append(arrow);
+  }
+  wrap.append(slot);
+  return wrap;
+}
+
+// Round navigation for standings: null means the current official
+// table; past rounds come from archived results (standings_by_round).
+// The right arrow is disabled on the current round: no future rounds.
+function fbmRankingRoundNav(create, byRound, selected, onSelect) {
+  const rounds = (Array.isArray(byRound) ? byRound : [])
+    .filter(item => Number.isInteger(item?.jornada) &&
+      Array.isArray(item.clasificacion))
+    .sort((a, b) => a.jornada - b.jornada);
+  if (!rounds.length) return null;
+  const nav = create("div", "", "fbm-round-nav");
+  const index = selected == null ? -1
+    : rounds.findIndex(item => item.jornada === selected);
+  const prev = create("button", "‹");
+  prev.type = "button";
+  prev.setAttribute("aria-label", "Jornada anterior");
+  prev.disabled = index === 0;
+  prev.addEventListener("click", () => onSelect(
+    index === -1 ? rounds.at(-1).jornada : rounds[index - 1].jornada));
+  const label = create("span",
+    selected == null ? "Jornada actual" : "Jornada " + selected);
+  const next = create("button", "›");
+  next.type = "button";
+  next.setAttribute("aria-label", "Jornada siguiente");
+  next.disabled = selected == null;
+  next.addEventListener("click", () => onSelect(
+    index >= rounds.length - 1 ? null : rounds[index + 1].jornada));
+  nav.append(prev, label, next);
+  return nav;
+}
+function fbmRankingRoundRows(byRound, selected, fallback) {
+  if (selected == null) return fallback;
+  const round = (Array.isArray(byRound) ? byRound : [])
+    .find(item => item?.jornada === selected);
+  return Array.isArray(round?.clasificacion) ? round.clasificacion : fallback;
 }
 
 function fbmFixtureCrestRange(matches) {
@@ -349,6 +536,41 @@ function renderFBMTimeline(view, timeline, match, events) {
   all.value = "all";
   filter.append(all);
   filter.value = String(periods[0]);
+  const teamFilter = view._element("select");
+  teamFilter.setAttribute("aria-label", "Equipo del filtro");
+  for (const [value, label] of [["all", "Todos los equipos"],
+      ["local", match.local || "Local"], ["visitante", match.visitante || "Visitante"]]) {
+    const option = view._element("option", label);
+    option.value = value;
+    teamFilter.append(option);
+  }
+  const playerFilter = view._element("select");
+  playerFilter.setAttribute("aria-label", "Jugador del filtro");
+  const rebuildPlayers = () => {
+    const current = playerFilter.value || "all";
+    playerFilter.replaceChildren();
+    const allPlayers = view._element("option", "Todos los jugadores");
+    allPlayers.value = "all";
+    playerFilter.append(allPlayers);
+    const seen = new Map();
+    for (const event of events) {
+      if (!event.side || !event.number) continue;
+      if (teamFilter.value !== "all" && event.side !== teamFilter.value) continue;
+      const key = event.side + ":" + event.number;
+      if (!seen.has(key)) seen.set(key, "#" + event.number +
+        (event.name ? " " + event.name : "") + " · " +
+        (event.side === "local" ? match.local : match.visitante));
+    }
+    for (const [key, label] of [...seen.entries()].sort((a, b) =>
+        a[1].localeCompare(b[1], "es", {numeric: true}))) {
+      const option = view._element("option", label);
+      option.value = key;
+      playerFilter.append(option);
+    }
+    playerFilter.value = [...seen.keys()].includes(current) ? current : "all";
+  };
+  teamFilter.value = "all";
+  rebuildPlayers();
   const summary = view._element("p", "", "fbm-player-caption");
   const final = events[events.length - 1].score;
   const verified = final && final[0] === match.marcador.local && final[1] === match.marcador.visitante;
@@ -373,7 +595,11 @@ function renderFBMTimeline(view, timeline, match, events) {
   }
   const draw = () => {
     list.replaceChildren();
-    const selected = filter.value === "all" ? events : events.filter(e => e.period === Number(filter.value));
+    const selected = events.filter(e =>
+      (filter.value === "all" || e.period === Number(filter.value)) &&
+      (teamFilter.value === "all" || e.side === teamFilter.value) &&
+      (playerFilter.value === "all" ||
+        e.side + ":" + e.number === playerFilter.value));
     summary.textContent = selected.length + " acciones" + (verified ? "" : " · Marcador parcial sin verificar");
     if (stopped && Number(filter.value) > closing.period) list.append(notice());
     let period;
@@ -408,7 +634,11 @@ function renderFBMTimeline(view, timeline, match, events) {
     list.scrollTop = 0;
   };
   filter.addEventListener("change", draw);
-  timeline.replaceChildren(filter, summary, list);
+  teamFilter.addEventListener("change", () => { rebuildPlayers(); draw(); });
+  playerFilter.addEventListener("change", draw);
+  const filters = view._element("div", "", "fbm-shot-filters");
+  filters.append(filter, teamFilter, playerFilter);
+  timeline.replaceChildren(filters, summary, list);
   draw();
 }
 
@@ -622,44 +852,73 @@ function renderFBMTeamForm(view, card, matches, teamName) {
   card.append(section);
 }
 
+const FBM_PLAYER_METRICS = [
+  ["puntos", "Puntos"], ["asistencias", "Asist."], ["faltas_cometidas", "Faltas"],
+  ["faltas_recibidas", "F. recib."], ["rebotes", "Rebotes"],
+  ["rebotes_defensivos", "Reb. def."], ["rebotes_ofensivos", "Reb. of."],
+  ["recuperaciones", "Recup."], ["perdidas", "Pérdidas"],
+  ["valoracion", "Valoración"]
+];
 function renderFBMPlayerPoints(view, details, games) {
-  const played = games.filter(game => Number.isFinite(game.puntos) && game.puntos >= 0);
-  if (!played.length) return;
+  const available = FBM_PLAYER_METRICS.filter(([key]) =>
+    games.some(game => Number.isFinite(game[key])));
+  if (!available.length) return;
   const chart = view._element("section", "", "fbm-points-chart");
-  chart.append(view._element("h4", "Puntos por partido", "fbm-subheading"));
+  const heading = view._element("h4", "", "fbm-subheading");
+  const select = view._element("select");
+  select.setAttribute("aria-label", "Métrica del gráfico");
+  for (const [key, label] of available) {
+    const option = view._element("option", label);
+    option.value = key;
+    select.append(option);
+  }
+  select.value = available.some(([key]) => key === "puntos")
+    ? "puntos" : available[0][0];
   const scroll = view._element("div", "", "fbm-points-scroll");
-  const bars = view._element("div", "", "fbm-points-bars");
   const caption = view._element("p", "", "fbm-points-caption");
   caption.setAttribute("aria-live", "polite");
-  const maximum = played.reduce((max, game) => Math.max(max, game.puntos), 1);
-  let selected;
-  played.forEach((game, index) => {
-    const label = [game.fecha, game.rival, game.puntos + (game.puntos === 1 ? " punto" : " puntos")]
-      .filter(Boolean).join(" · ");
-    const button = view._element("button", "", "fbm-points-game");
-    button.type = "button";
-    button.title = label;
-    button.setAttribute("aria-label", "Partido " + (index + 1) + " · " + label);
-    button.setAttribute("aria-pressed", "false");
-    const track = view._element("span", "", "fbm-points-track");
-    const bar = view._element("span", "", "fbm-points-bar");
-    bar.setAttribute("style", "--fbm-points-height:" + (game.puntos / maximum * 80) + "%");
-    bar.append(view._element("span", String(game.puntos), "fbm-points-value"));
-    track.append(bar);
-    button.append(track, view._element("span", String(index + 1)));
-    const select = () => {
-      selected?.setAttribute("aria-pressed", "false");
-      selected = button;
-      button.setAttribute("aria-pressed", "true");
-      caption.textContent = label;
-    };
-    button.addEventListener("click", select);
-    bars.append(button);
-    if (index === 0) select();
-  });
-  scroll.append(bars);
-  chart.append(scroll, caption);
+  const format = value => String(value).replace(".", ",");
+  const draw = () => {
+    const [key, label] = available.find(([k]) => k === select.value) || available[0];
+    heading.textContent = label + " por partido";
+    const played = games.filter(game => Number.isFinite(game[key]));
+    const bars = view._element("div", "", "fbm-points-bars");
+    const maximum = played.reduce((max, game) => Math.max(max, Math.abs(game[key])), 1);
+    let selected;
+    played.forEach((game, index) => {
+      const value = game[key];
+      const text = [game.fecha, game.rival, format(value) + " " + label.toLowerCase()]
+        .filter(Boolean).join(" · ");
+      const button = view._element("button", "", "fbm-points-game");
+      button.type = "button";
+      button.title = text;
+      button.setAttribute("aria-label", "Partido " + (index + 1) + " · " + text);
+      button.setAttribute("aria-pressed", "false");
+      const track = view._element("span", "", "fbm-points-track");
+      const bar = view._element("span", "", "fbm-points-bar");
+      bar.setAttribute("style", "--fbm-points-height:" +
+        (Math.abs(value) / maximum * 80) + "%" +
+        (value < 0 ? ";background:#d9534f" : ""));
+      bar.append(view._element("span", format(value), "fbm-points-value"));
+      track.append(bar);
+      button.append(track, view._element("span", String(index + 1)));
+      const choose = () => {
+        selected?.setAttribute("aria-pressed", "false");
+        selected = button;
+        button.setAttribute("aria-pressed", "true");
+        caption.textContent = text;
+      };
+      button.addEventListener("click", choose);
+      bars.append(button);
+      if (index === 0) choose();
+    });
+    if (scroll.replaceChildren) scroll.replaceChildren(bars);
+    else { scroll.children.length = 0; scroll.append(bars); }
+  };
+  select.addEventListener("change", draw);
+  chart.append(heading, select, scroll, caption);
   details.append(chart);
+  draw();
 }
 
 function renderFBMRoster(view, card, roster, pinned, state, toggleDetail, loadStats, {showCount = true} = {}) {
@@ -856,6 +1115,8 @@ class FBMCard extends HTMLElement {
   set hass(hass) {
     const hadHass = !!this._hass;
     const userChanged = hadHass && this._hass.user?.id !== hass?.user?.id;
+    const previousLanguage = hadHass
+      ? fbmLanguage(this._config, this._hass) : null;
     if (userChanged) this._experimental = null;
     this._hass = hass;
     if (this._competitionView) {
@@ -875,7 +1136,10 @@ class FBMCard extends HTMLElement {
     }
     // HA asigna hass con frecuencia. No reconstruir inputs activos en modo experimental:
     // reemplazar el DOM en cada actualización elimina el foco y bloquea la escritura.
-    if (this._config?.modo_experimental === true && hadHass && !userChanged) return;
+    const languageChanged = hadHass &&
+      previousLanguage !== fbmLanguage(this._config, hass);
+    if (this._config?.modo_experimental === true && hadHass && !userChanged &&
+        !languageChanged) return;
     this._render();
   }
   connectedCallback() {
@@ -1121,6 +1385,7 @@ class FBMCard extends HTMLElement {
         data?.found !== true || !Array.isArray(data.standings?.clasificacion))
       return false;
     state.standings = data.standings.clasificacion;
+    state.standingsByRound = data.standings.clasificacion_por_jornada || null;
     state.lastStandingsUpdate = Date.now();
     if (Array.isArray(data.fixtures?.partidos)) {
       state.schedule = data.fixtures;
@@ -1563,6 +1828,7 @@ class FBMCard extends HTMLElement {
   _resetTeamData(state) {
     Object.assign(state, {
       archivedData: false, lastArchiveCheck: 0, schedule: null, standings: null,
+      standingsByRound: null, rankingRound: null,
       recoveredCrest: "", crestLookup: false, fixtureCrests: null, fixtureCrestLookup: false,
       players: null, playerDetail: null, playerStats: null, photoDiagnostic: null,
       lastStandingsUpdate: 0, lastPlayersUpdate: 0, lastScheduleUpdate: 0,
@@ -1979,6 +2245,11 @@ class FBMCard extends HTMLElement {
         card.append(this._element("h3", "Clasificación del grupo actual"));
         if (!state.standings.length) card.append(this._element("p", "No hay clasificación disponible.", "muted"));
         else {
+          const roundNav = fbmRankingRoundNav(
+            (tag, text, cls) => this._element(tag, text, cls),
+            state.standingsByRound, state.rankingRound ?? null,
+            round => { state.rankingRound = round; this._render(); });
+          if (roundNav) card.append(roundNav);
           const scroll = this._element("div", "", "fbm-table-scroll");
           const table = document.createElement("table"); table.className = "standings";
           const head = document.createElement("tr");
@@ -1988,7 +2259,7 @@ class FBMCard extends HTMLElement {
           }
           const thead = document.createElement("thead"); thead.append(head); table.append(thead);
           const body = document.createElement("tbody");
-          for (const team of state.standings) {
+          for (const team of fbmRankingRoundRows(state.standingsByRound, state.rankingRound ?? null, state.standings)) {
             const row = document.createElement("tr");
             if (pinned?.id && team.id === pinned.id) {
               row.className = "fbm-current-team";
@@ -1996,7 +2267,9 @@ class FBMCard extends HTMLElement {
             }
             for (const [field, numeric] of [["posicion",true], ["equipo",false], ["jugados",true],
                                             ["ganados",true], ["perdidos",true], ["puntos",true]]) {
-              const cell = this._element("td", team[field] ?? "—", numeric ? "num" : "");
+              const cell = this._element("td", field === "posicion" ? "" : team[field] ?? "—", numeric ? "num" : "");
+              if (field === "posicion") cell.append(fbmPositionContent(
+                (tag, text, cls) => this._element(tag, text, cls), team));
               if (field === "equipo") cell.className = "fbm-standing-name";
               row.append(cell);
             }
@@ -2078,7 +2351,6 @@ class FBMCard extends HTMLElement {
       .fbm-table-scroll .standings td{font-variant-numeric:tabular-nums;font-size:.82rem}
       .fbm-table-scroll .standings td:first-child{font-weight:700;color:var(--primary-color,#1976d2)}
       .fbm-standing-name{font-weight:600;line-height:1.35;min-width:145px;overflow-wrap:anywhere}
-      .fbm-table-scroll .fbm-current-team{background:color-mix(in srgb,var(--primary-color,#1976d2) 11%,var(--card-background-color,#fff));box-shadow:inset 3px 0 var(--primary-color,#1976d2)}
       ${FBM_TEAM_CONTENT_STYLES}
       .fbm-match-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:10px 0}
       .fbm-match-controls label{display:flex;flex:1 1 125px;flex-direction:column;gap:4px;font-size:.75rem;color:var(--secondary-text-color,#666)}
@@ -2089,6 +2361,8 @@ class FBMCard extends HTMLElement {
     const card = document.createElement("ha-card");
     if (this._config.modo_experimental === true) {
       this._renderExperimental(card);
+      fbmTranslateTree(card, fbmLanguage(this._config, this._hass));
+      fbmTranslateTree(card, fbmLanguage(this._config, this._hass));
       this.shadowRoot.replaceChildren(style, card);
       return;
     }
@@ -2173,7 +2447,9 @@ class FBMCard extends HTMLElement {
       for (const item of result.data.clasificacion.slice(0, 30)) {
         const tr = document.createElement("tr");
         for (const [key, numeric] of [["posicion",true],["equipo",false],["jugados",true],["puntos",true]]) {
-          const td = this._element("td", item[key] ?? "—");
+          const td = this._element("td", key === "posicion" ? "" : item[key] ?? "—");
+          if (key === "posicion") td.append(fbmPositionContent(
+            (tag, text, cls) => this._element(tag, text, cls), item));
           if (numeric) td.className = "num";
           tr.append(td);
         }
@@ -2183,6 +2459,7 @@ class FBMCard extends HTMLElement {
       const scroll=this._el("div",undefined,"fbm-table-scroll");scroll.append(table);card.append(scroll);
       if (result.data.actualizado) card.append(this._element("p", "Actualizado: " + result.data.actualizado, "muted"));
     }
+    fbmTranslateTree(card, fbmLanguage(this._config, this._hass));
     this.shadowRoot.replaceChildren(style, card);
   }
 }
@@ -2297,7 +2574,10 @@ class FBMCompetitionCard extends HTMLElement {
     return button;
   }
 
-  _rankingTable(ranking) {
+  _rankingTable(ranking, byRound, followedName) {
+    const selected = this._rankingRound ?? null;
+    const rows = fbmRankingRoundRows(byRound, selected, ranking)
+      .map(row => ({...ranking.find(item => item.equipo === row.equipo), ...row}));
     const table = this._el("table"), head = this._el("tr");
     for (const [name, numeric] of [["Pos.", true], ["Equipo", false], ["PJ", true], ["G", true], ["P", true], ["Pts", true]]) {
       const th = this._el("th", name, numeric ? "num" : "");
@@ -2305,15 +2585,29 @@ class FBMCompetitionCard extends HTMLElement {
     }
     const thead = this._el("thead"), tbody = this._el("tbody");
     thead.append(head); table.append(thead, tbody);
-    for (const team of ranking) {
+    for (const team of rows) {
       const row = this._el("tr"), name = this._el("td");
+      if (followedName && fbmCrestKey(team.equipo) === fbmCrestKey(followedName)) {
+        row.className = "fbm-current-team";
+        row.setAttribute("aria-label", "Tu equipo: " + (team.equipo || ""));
+      }
       name.append(this._teamButton(team));
-      row.append(this._el("td", team.posicion ?? "", "num"), name,
+      const position = this._el("td", "", "num");
+      position.append(fbmPositionContent(
+        (tag, text, cls) => this._el(tag, text, cls), team));
+      row.append(position, name,
         this._el("td", team.jugados ?? "", "num"), this._el("td", team.ganados ?? "", "num"),
         this._el("td", team.perdidos ?? "", "num"), this._el("td", team.puntos ?? "", "num"));
       tbody.append(row);
     }
-    return table;
+    const nav = fbmRankingRoundNav(
+      (tag, text, cls) => this._el(tag, text, cls),
+      byRound, selected,
+      round => { this._rankingRound = round; this._render(); });
+    if (!nav) return table;
+    const wrap = this._el("div");
+    wrap.append(nav, table);
+    return wrap;
   }
 
   async _openTeam(team) {
@@ -2603,7 +2897,8 @@ class FBMCompetitionCard extends HTMLElement {
     const {groups,group,index} = this._group();
     if (!group) {
       card.append(this._el("p", "No hay competiciones archivadas disponibles.", "muted"));
-      this.shadowRoot.replaceChildren(style,card);
+      fbmTranslateTree(card, fbmLanguage(this._config, this._hass));
+    this.shadowRoot.replaceChildren(style,card);
       return;
     }
     const upcoming = this._competitionTab === "upcoming";
@@ -2653,6 +2948,7 @@ class FBMCompetitionCard extends HTMLElement {
     card.append(tabs);
     if (upcoming) {
       this._renderUpcoming(card, group);
+      fbmTranslateTree(card, fbmLanguage(this._config, this._hass));
       this.shadowRoot.replaceChildren(style, card);
       return;
     }
@@ -2689,7 +2985,8 @@ class FBMCompetitionCard extends HTMLElement {
       }
       card.append(tabs);
       if (this._detailTab === "clasificacion") {
-        card.append(this._rankingTable(ranking));
+        card.append(this._rankingTable(ranking, group.ranking_by_round,
+          group.followed_team || group.team_name));
       } else if (this._detailTab === "partidos") {
         if (!this._matches) card.append(this._el("p", this._error || "Consultando el calendario archivado…", "muted"));
         else if (!this._matches.length) card.append(this._el("p", "No hay partidos archivados identificados para este equipo.", "muted"));
@@ -2765,7 +3062,8 @@ class FBMCompetitionCard extends HTMLElement {
         const round = group.round_status?.[key];
         if (round != null) card.append(this._el("p", label + ": " + round, "muted"));
       }
-      if (ranking.length) card.append(this._rankingTable(ranking));
+      if (ranking.length) card.append(this._rankingTable(ranking, group.ranking_by_round,
+          group.followed_team || group.team_name));
       else card.append(this._el("p", "Clasificación pendiente de sincronizar.", "muted"));
       if (group.standings_at) card.append(this._el("p","Clasificación archivada: "+group.standings_at,"muted"));
       const results = Array.isArray(group.recent_results) ? group.recent_results : [];
@@ -2776,6 +3074,7 @@ class FBMCompetitionCard extends HTMLElement {
         renderFBMFixtures(this, card, results, name => teams.get(fbmCrestKey(name)), images, {recent: true});
       }
     }
+    fbmTranslateTree(card, fbmLanguage(this._config, this._hass));
     this.shadowRoot.replaceChildren(style,card);
   }
 }
@@ -2883,6 +3182,9 @@ class FBMCardEditor extends HTMLElement {
     if (!(config.modo_experimental === true && config.tipo_tarjeta === "jugador")) {
       edit(form, "Título", "title", { live: true });
     }
+    edit(form, "Idioma", "idioma", {default: "auto", redraw: true, options: [
+      ["auto", "Automático (Home Assistant)"], ["es", "Español"],
+      ["en", "Inglés"]]});
     const groups = this._groups();
     this._groupsSignature = JSON.stringify(groups);
     const mode = config.modo_experimental === true ? config.tipo_tarjeta || "busqueda" : "entidades";
@@ -2949,7 +3251,7 @@ class FBMCardEditor extends HTMLElement {
         const hint = document.createElement("p");
         hint.textContent = config.equipo_fijo?.nombre
           ? "Equipo configurado: " + config.equipo_fijo.nombre
-          : "Después de guardar, elige el equipo desde la tarjeta.";
+          : "Elige el equipo con el buscador de abajo.";
         form.append(hint);
         this._teamSearch(form);
       }
@@ -2972,6 +3274,7 @@ class FBMCardEditor extends HTMLElement {
       }
       if (mode === "equipo") form.append(advanced);
     }
+    fbmTranslateTree(form, fbmLanguage(config, this._hass));
     this.shadowRoot.replaceChildren(style, form);
   }
 

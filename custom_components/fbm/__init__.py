@@ -136,7 +136,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_options_updated))
     # Forward platforms only once the options and scheduler are initialized.
     # Otherwise the first sensor poll can incorrectly expose both as disabled.
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "calendar"])
     return True
 
 
@@ -149,4 +149,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await updater.async_stop()
         await state["cliente_independiente"].async_disconnect()
         state["cache_consultas"].clear()
-    return await hass.config_entries.async_unload_platforms(entry, ["sensor"])
+    return await hass.config_entries.async_unload_platforms(entry, ["sensor", "calendar"])

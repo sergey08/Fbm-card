@@ -353,5 +353,7 @@ test("player detail ends with official scoring bars including published zero", (
   state.playerStats.partidos = [{asistencias:2}];
   parent.replaceChildren();
   card._renderExperimental(parent);
-  assert.equal(descendants(parent).some(node => node.className === "fbm-points-chart"), false);
+  const metricChart = descendants(parent).find(node => node.className === "fbm-points-chart");
+  assert.ok(metricChart);
+  assert.match(descendants(metricChart).map(node => node.textContent).join(" "), /Asist\./);
 });

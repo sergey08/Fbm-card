@@ -1,10 +1,27 @@
+# FBM Card — Madrid basketball in Home Assistant
+
+> **Unofficial community project.** Not affiliated with, endorsed by or maintained by the Federación de Baloncesto de Madrid (FBM).
+
+FBM Card combines a Home Assistant integration and Lovelace cards for public FBM basketball data: teams, competitions, fixtures, results, standings, rosters and available player statistics.
+
+- Follow several groups; standings show green/red position arrows versus the previous comparable archived round, a trophy for the leader, ‹ › navigation through past rounds reconstructed from archived results and the followed team's row highlighted in amber (since v0.2.25).
+- Next-match sensor and calendar per followed group, plus an `fbm_match_finished` event for automations (since v0.2.25). Archived data only, no extra FBM downloads.
+- Repair issues warn when refresh fails repeatedly, the phase/group changes or archived data goes stale (since v0.2.25).
+- Play-by-play with period, team and shirt-number filters; player chart with metric selector.
+- Team form at a glance: last five results, streak, scoring averages and per-round chart (since v0.2.24).
+- Interface in Spanish and English: automatic from Home Assistant, or force it with `idioma: es|en`.
+
+Install from the default HACS catalogue (**FBM para Home Assistant**), restart Home Assistant, add the integration and follow your first team from **Configure**. Full documentation below in Spanish.
+
+---
+
 # FBM Card — Baloncesto madrileño en Home Assistant
 
 ![Logo de FBM Card](assets/fbm-card-logo-readme.svg)
 
 > **Proyecto comunitario no oficial.** No está afiliado, respaldado ni mantenido por la Federación de Baloncesto de Madrid (FBM).
 
-**Versión estable:** v0.2.24.
+**Versión estable:** v0.2.25.
 
 FBM Card combina una integración de Home Assistant y tarjetas Lovelace para consultar datos públicos de baloncesto FBM: equipos, competiciones, calendarios, resultados, clasificaciones, plantillas y estadísticas disponibles de jugadores. Está pensada para seguir varias competiciones sin descargar repetidamente datos que no han cambiado.
 
@@ -18,13 +35,17 @@ Al confirmar el seguimiento de una competición, se activa su sincronización au
 - Consultar los datos deportivos desde cuentas de Home Assistant sin privilegios de administrador; las acciones de configuración, diagnóstico y sincronización manual siguen protegidas.
 - Seguir varios grupos y consultar clasificaciones, jornadas, enfrentamientos y resultados oficiales.
 - Ver la forma de un equipo de un vistazo: últimos cinco resultados, racha, medias de puntos y gráfico por jornada (desde v0.2.24).
+- Sensor de próximo partido y calendario por grupo seguido, con evento `fbm_match_finished` para automatizaciones (desde v0.2.25). Solo datos archivados.
+- Flechas de posición en la clasificación, copa para el primero, navegación ‹ › por jornadas pasadas reconstruidas desde resultados archivados y la fila del equipo seguido resaltada en ámbar; avisos de reparación si los datos dejan de refrescarse o cambia la fase (desde v0.2.25).
+- Filtros por equipo y dorsal en el jugada a jugada y selector de métrica en el gráfico del jugador (desde v0.2.25).
+- Interfaz en español e inglés con idioma automático de Home Assistant (`idioma: auto|es|en`, desde v0.2.25).
 - Mostrar escudos de equipos y fotografías de jugadores cuando existan imágenes oficiales verificadas.
 - Configurar los ajustes compatibles mediante un editor visual; YAML para opciones avanzadas.
 - Archivar datos localmente y actualizar grupos y jugadores de manera incremental.
 - Consultar cobertura por grupo: equipos, plantillas archivadas, jugadores con estadísticas completas, pendientes y porcentaje.
 - No inventar marcadores, estadísticas, fotografías ni datos ausentes. La disponibilidad depende de FBM.
 
-[Novedades de v0.2.24](RELEASE_0.2.24_NOTES.md) · [Histórico de versiones](docs/releases/)
+[Novedades de v0.2.25](RELEASE_0.2.25_NOTES.md) · [Histórico de versiones](docs/releases/)
 
 ### Seguir a un jugador
 
