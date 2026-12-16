@@ -106,5 +106,19 @@
       "none_followed": "No hay competiciones seguidas",
       "no_refreshable_groups": "No hay competiciones con equipo de referencia verificable; vuelve a seleccionarlas"
     }
+  },
+  "issues": {
+    "refresh_failed": {
+      "title": "Los datos FBM de {team} no se refrescan",
+      "description": "El grupo seguido {group} ({phase}) ha fallado al refrescar varias veces seguidas. Los datos archivados pueden estar obsoletos. Comprueba la conexión o actualiza la competición manualmente desde las opciones de la integración."
+    },
+    "competition_changed": {
+      "title": "{team} ha pasado a una nueva fase o grupo",
+      "description": "La FBM indica ahora una fase o grupo distinto para {team} que el seguido {group} ({phase}). FBM Card nunca sigue un grupo nuevo sin tu consentimiento: selecciona el equipo de nuevo en las opciones de la integración para seguir la nueva fase. Los históricos se conservan."
+    },
+    "stale_snapshot": {
+      "title": "Datos FBM archivados de {team} obsoletos",
+      "description": "El último snapshot archivado de {group} ({phase}) tiene más de una semana. Si la fase terminó, selecciona el equipo de nuevo para seguir la nueva fase; si no, comprueba la actualización automática."
+    }
   }
 }

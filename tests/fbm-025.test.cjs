@@ -1,0 +1,125 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const source = fs.readFileSync("fbm-card.js", "utf8");
+class E {
+  constructor(tag) {
+    this.tagName = tag; this.children = []; this.listeners = {};
+    this.attributes = {}; this.textContent = ""; this.shadowRoot = null;
+    this.style = {}; this.childNodes = this.children; this.nodeType = 1;
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  addEventListener(name, cb) { this.listeners[name] = cb; }
+  replaceChildren(...nodes) { this.children = nodes; this.childNodes = nodes; }
+  attachShadow() { this.shadowRoot = new E("shadow"); return this.shadowRoot; }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  getAttribute(name) { return this.attributes[name]; }
+}
+function load() {
+  const registry = new Map();
+  const context = {HTMLElement: E, document: {createElement: t => new E(t)},
+    customElements: {define: (k, v) => registry.set(k, v),
+      get: k => registry.get(k)},
+    window: {customCards: []}, console, URL};
+  vm.runInNewContext(source, context);
+  return {registry, context};
+}
+function walk(node, pred, found = []) {
+  if (pred(node)) found.push(node);
+  for (const child of node.children || []) walk(child, pred, found);
+  return found;
+}
+const view = {_element: (tag, text = "", cls = "") => {
+  const el = new E(tag); el.textContent = text; el.className = cls; return el;
+}};
+
+test("standings show trophy for leader and green/red arrows", () => {
+  const {registry} = load();
+  const c = new (registry.get("fbm-competition-card"))();
+  c.setConfig({entity: "sensor.competiciones"});
+  c.hass = {states: {"sensor.competiciones": {state: "1", attributes: {groups: [{
+    season_id: "26/27", phase_id: "p", group_id: "g",
+    round_status: {current: 3, last_completed: 2, next: 4},
+    ranking: [
+      {id: "a", equipo: "Equipo A", posicion: 1, jugados: 3, ganados: 3,
+       perdidos: 0, puntos: 6, delta_posicion: 2},
+      {id: "b", equipo: "Equipo B", posicion: 2, jugados: 3, ganados: 2,
+       perdidos: 1, puntos: 5, delta_posicion: -1},
+      {id: "c", equipo: "Equipo C", posicion: 3, jugados: 3, ganados: 1,
+       perdidos: 2, puntos: 4}
+    ]}]}}}};
+  assert.equal(walk(c.shadowRoot, x => x.className === "fbm-cup").length, 1);
+  const up = walk(c.shadowRoot, x => x.className === "fbm-pos-up");
+  const down = walk(c.shadowRoot, x => x.className === "fbm-pos-down");
+  assert.equal(up.length, 1);
+  assert.match(up[0].title, /Sube 2 puestos/);
+  assert.equal(down.length, 1);
+  assert.match(down[0].title, /Baja 1 puesto/);
+});
+
+test("timeline filters by team and shirt number", () => {
+  const render = vm.runInNewContext(
+    source.slice(source.indexOf("function renderFBMTimeline("),
+      source.indexOf("function renderFBMFixtures(")) +
+    "\nrenderFBMTimeline");
+  const panel = new E("div");
+  const events = [
+    {period: 1, action: "CANASTA-2P", side: "local", number: "7",
+     name: "Ana", score: [2, 0], clock: "09:00"},
+    {period: 1, action: "CANASTA-3P", side: "visitante", number: "7",
+     name: "Bea", score: [2, 3], clock: "08:00"},
+    {period: 1, action: "FALTA-COMETIDA", side: "local", number: "9",
+     name: "Cid", score: [2, 3], clock: "07:00"}
+  ];
+  render(view, panel, {local: "A", visitante: "B",
+    marcador: {local: 2, visitante: 3}}, events);
+  const selects = walk(panel, x => x.tagName === "select");
+  assert.equal(selects.length, 3);
+  const [, teamFilter, playerFilter] = selects;
+  teamFilter.value = "local";
+  teamFilter.listeners.change();
+  assert.equal(walk(panel, x => x.className === "fbm-event").length, 2);
+  playerFilter.value = "local:7";
+  playerFilter.listeners.change();
+  const rows = walk(panel, x => x.className === "fbm-event");
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].children[1].textContent, /Canasta \+2/);
+});
+
+test("player chart metric selector switches metric", () => {
+  const render = vm.runInNewContext(
+    source.slice(source.indexOf("const FBM_PLAYER_METRICS"),
+      source.indexOf("function renderFBMRoster(")) +
+    "\nrenderFBMPlayerPoints");
+  const details = new E("div");
+  render(view, details, [
+    {fecha: "01/11/2026", rival: "A", puntos: 10, asistencias: 2,
+     valoracion: -3},
+    {fecha: "08/11/2026", rival: "B", puntos: 4, asistencias: 5,
+     valoracion: 7}
+  ]);
+  const select = walk(details, x => x.tagName === "select")[0];
+  assert.ok(select);
+  assert.equal(select.value, "puntos");
+  select.value = "asistencias";
+  select.listeners.change();
+  assert.ok(walk(details, x => x.textContent === "Asist. por partido").length);
+  assert.ok(walk(details, x => /5 asist\./.test(x.title || "")).length);
+});
+
+test("language auto follows HA and config can force English", () => {
+  const fns = vm.runInNewContext(
+    source.slice(source.indexOf("const FBM_I18N_EN"),
+      source.indexOf("// Position cell")) +
+    "\n({fbmLanguage, fbmTranslateText})");
+  assert.equal(fns.fbmLanguage({}, {language: "en"}), "en");
+  assert.equal(fns.fbmLanguage({}, {language: "es-ES"}), "es");
+  assert.equal(fns.fbmLanguage({idioma: "en"}, {language: "es"}), "en");
+  assert.equal(fns.fbmLanguage({idioma: "es"}, {language: "en"}), "es");
+  assert.equal(fns.fbmLanguage({}, {}), "es");
+  assert.equal(fns.fbmTranslateText("Clasificación"), "Standings");
+  assert.equal(fns.fbmTranslateText("Jornada 9"), "Round 9");
+  assert.equal(fns.fbmTranslateText("Equipo Propio"), "Equipo Propio");
+});

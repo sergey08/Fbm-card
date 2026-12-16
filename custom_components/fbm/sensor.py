@@ -19,6 +19,7 @@ from homeassistant.config_entries import ConfigEntry
 
 from .const import DOMAIN
 from .competition_coverage import read_coverage
+from .team_matches import anchor_team_name, next_match, position_deltas
 
 SCAN_INTERVAL = timedelta(minutes=5)
 
@@ -27,6 +28,37 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities
 ) -> None:
     async_add_entities([FBMCompetitionsSensor(hass, entry)], True)
+    # One next-match sensor per followed group, added as groups appear.
+    known = set()
+
+    async def _discover() -> None:
+        data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+        if not isinstance(data, dict):
+            return
+        try:
+            summary = await hass.async_add_executor_job(
+                _read_competition_summary, data["competitions_sqlite_path"])
+        except Exception:
+            return
+        new = []
+        for group in summary["groups"]:
+            key = (group["season_id"], group["phase_id"], group["group_id"])
+            if key not in known:
+                known.add(key)
+                new.append(FBMNextMatchSensor(hass, entry, key))
+        if new:
+            async_add_entities(new, True)
+
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+    from homeassistant.core import callback
+
+    @callback
+    def _on_refresh() -> None:
+        hass.async_create_task(_discover())
+
+    entry.async_on_unload(async_dispatcher_connect(
+        hass, f"fbm_competitions_refresh_{entry.entry_id}", _on_refresh))
+    hass.async_create_task(_discover())
 
 
 def _round_status(fixtures: list[dict], today: date) -> dict:
@@ -178,15 +210,16 @@ def _read_competition_summary(path: str) -> dict:
     with sqlite3.connect(uri, uri=True) as db:
         columns = {row[1] for row in db.execute("PRAGMA table_info(competitions)")}
         competition = "competition_name" if "competition_name" in columns else "''"
+        anchor = "anchor_team_id" if "anchor_team_id" in columns else "''"
         groups = db.execute(
             f"""SELECT season, phase, group_id, phase_name, group_name,
-                       team_name, {competition} FROM competitions
+                       team_name, {competition}, {anchor} FROM competitions
                WHERE followed=1 ORDER BY season, phase, group_id LIMIT 51"""
         ).fetchall()
         if len(groups) > 50:
             raise ValueError("Demasiadas competiciones seguidas")
         result = []
-        for season, phase, group_id, phase_name, group_name, team_name, competition_name in groups:
+        for season, phase, group_id, phase_name, group_name, team_name, competition_name, anchor_team_id in groups:
             snapshots = []
             for source in ("standings", "fixtures"):
                 record = db.execute(
@@ -215,7 +248,31 @@ def _read_competition_summary(path: str) -> dict:
                             "ganados", "perdidos", "puntos", "escudo"
                         ) if key in item and type(item[key]) in (str, int)
                     })
+            # Position arrows: compare with the previous comparable
+            # archived standings snapshot (lower max games played).
+            if standings:
+                history_rows = db.execute(
+                    """SELECT payload FROM snapshots WHERE
+                       season=? AND phase=? AND group_id=?
+                       AND source='standings' AND subject=''
+                       ORDER BY observed_at DESC LIMIT 12 OFFSET 1""",
+                    (season, phase, group_id)).fetchall()
+                history = []
+                for (payload,) in history_rows:
+                    try:
+                        history.append(json.loads(payload)["clasificacion"])
+                    except (ValueError, KeyError, TypeError):
+                        continue
+                deltas = position_deltas(
+                    json.loads(standings[1])["clasificacion"], history)
+                for row in ranking:
+                    delta = deltas.get(str(row.get("id")))
+                    if delta:
+                        row["delta_posicion"] = delta
             recent_results = _latest_round_results(matches)
+            followed_team = anchor_team_name(
+                {"anchor_team_id": anchor_team_id, "team_name": team_name},
+                ranking)
             result.append({
                 "season_id": season, "phase_id": phase, "group_id": group_id,
                 "phase_name": phase_name, "group_name": group_name,
@@ -228,6 +285,8 @@ def _read_competition_summary(path: str) -> dict:
                 "upcoming": _upcoming_fixtures(matches, now),
                 "past_fixtures": _upcoming_fixtures(matches, now, past=True),
                 "round_status": _round_status(matches, today),
+                "next_match": next_match(matches, followed_team, now),
+                "_anchor_team_name": followed_team,
             })
     return {"count": len(groups), "groups": result}
 
@@ -286,6 +345,7 @@ class FBMCompetitionsSensor(SensorEntity):
         checked = updater.group_checked_at if updater is not None else {}
         for group in summary["groups"]:
             group["last_checked_at"] = checked.get(group["group_id"])
+            group.pop("_anchor_team_name", None)
         self._attr_extra_state_attributes = {
             "groups": summary["groups"],
             "coverage": coverage,
@@ -296,3 +356,79 @@ class FBMCompetitionsSensor(SensorEntity):
                 "players": dict(health.get("players", {})),
             },
         }
+
+
+class FBMNextMatchSensor(SensorEntity):
+    """Next scheduled match of the followed team of one group.
+
+    State is the local start time (device_class timestamp); attributes
+    carry opponent, venue and a Google Maps link when known. Data comes
+    only from the local archive: no extra FBM downloads.
+    """
+
+    _attr_has_entity_name = True
+    _attr_icon = "mdi:basketball-hoop-outline"
+    _attr_device_class = "timestamp"
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, key: tuple):
+        self.hass = hass
+        self._entry_id = entry.entry_id
+        self._key = key
+        season, phase, group_id = key
+        self._attr_unique_id = (
+            f"fbm_{entry.entry_id}_{season}_{phase}_{group_id}_next_match")
+        self._attr_name = "Próximo partido"
+        self._attr_native_value = None
+        self._attr_extra_state_attributes = {}
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        from homeassistant.helpers.dispatcher import async_dispatcher_connect
+        from homeassistant.core import callback
+
+        @callback
+        def on_refresh() -> None:
+            self.async_schedule_update_ha_state(True)
+
+        self.async_on_remove(async_dispatcher_connect(
+            self.hass, f"fbm_competitions_refresh_{self._entry_id}",
+            on_refresh))
+
+    async def async_update(self) -> None:
+        entry = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
+        if not isinstance(entry, dict):
+            self._attr_available = False
+            return
+        try:
+            summary = await self.hass.async_add_executor_job(
+                _read_competition_summary,
+                entry["competitions_sqlite_path"])
+        except (OSError, ValueError, KeyError, sqlite3.Error):
+            self._attr_available = False
+            return
+        group = next((g for g in summary["groups"]
+                      if (g["season_id"], g["phase_id"], g["group_id"])
+                      == self._key), None)
+        if group is None:
+            self._attr_available = False
+            return
+        self._attr_available = True
+        team = group.get("_anchor_team_name") or group.get("team_name")
+        if team:
+            self._attr_name = f"Próximo partido · {team}"
+        match = group.get("next_match")
+        if not match:
+            self._attr_native_value = None
+            self._attr_extra_state_attributes = {
+                "team": team, "group_name": group.get("group_name"),
+                "phase_name": group.get("phase_name"),
+                "competition_name": group.get("competition_name")}
+            return
+        start = match.get("start")
+        self._attr_native_value = (
+            datetime.fromisoformat(start) if start else None)
+        self._attr_extra_state_attributes = {
+            **match,
+            "group_name": group.get("group_name"),
+            "phase_name": group.get("phase_name"),
+            "competition_name": group.get("competition_name")}

@@ -106,5 +106,19 @@
       "none_followed": "No followed competitions",
       "no_refreshable_groups": "No followed competitions have a verified reference team; select them again"
     }
+  },
+  "issues": {
+    "refresh_failed": {
+      "title": "FBM data is not refreshing for {team}",
+      "description": "The followed group {group} ({phase}) has failed to refresh several times in a row. The archived data may be stale. Check the connection or refresh the competition manually from the integration options."
+    },
+    "competition_changed": {
+      "title": "{team} moved to a new phase or group",
+      "description": "FBM now reports a different phase or group for {team} than the followed {group} ({phase}). FBM Card never follows a new group without your consent: select the team again in the integration options to follow the new phase. Historic snapshots are preserved."
+    },
+    "stale_snapshot": {
+      "title": "Archived FBM data for {team} is stale",
+      "description": "The last archived snapshot for {group} ({phase}) is more than a week old. If the phase ended, select the team again to follow the new phase; otherwise check automatic refresh."
+    }
   }
 }

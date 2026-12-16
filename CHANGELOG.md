@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.25b1 — Próximo partido, flechas, filtros e inglés (beta)
+
+- Sensor de próximo partido y calendario por grupo seguido, con evento `fbm_match_finished` al finalizar un partido con marcador. Solo datos archivados.
+- Flechas verdes/rojas de posición en la clasificación según snapshots archivados y copa para el primero.
+- Avisos de reparación en HA por fallos de refresco repetidos, cambio de fase/grupo o snapshot obsoleto; se limpian al refrescar bien.
+- Filtros por equipo y dorsal en el jugada a jugada y selector de métrica en el gráfico de la ficha de jugador.
+- Interfaz en inglés con idioma automático de Home Assistant (`idioma: auto|es|en`).
+
 ## v0.2.24 — Forma del equipo
 
 - Bloque minimizable «Forma del equipo» en la pestaña Partidos: últimos cinco resultados, racha, medias de puntos a favor/en contra, diferencia media y balance local/visitante.
