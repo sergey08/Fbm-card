@@ -21,7 +21,7 @@ Install from the default HACS catalogue (**FBM para Home Assistant**), restart H
 
 > **Proyecto comunitario no oficial.** No está afiliado, respaldado ni mantenido por la Federación de Baloncesto de Madrid (FBM).
 
-**Versión estable:** v0.2.24.
+**Versión estable:** v0.2.25.
 
 FBM Card combina una integración de Home Assistant y tarjetas Lovelace para consultar datos públicos de baloncesto FBM: equipos, competiciones, calendarios, resultados, clasificaciones, plantillas y estadísticas disponibles de jugadores. Está pensada para seguir varias competiciones sin descargar repetidamente datos que no han cambiado.
 
@@ -45,7 +45,7 @@ Al confirmar el seguimiento de una competición, se activa su sincronización au
 - Consultar cobertura por grupo: equipos, plantillas archivadas, jugadores con estadísticas completas, pendientes y porcentaje.
 - No inventar marcadores, estadísticas, fotografías ni datos ausentes. La disponibilidad depende de FBM.
 
-[Novedades de v0.2.24](RELEASE_0.2.24_NOTES.md) · [Histórico de versiones](docs/releases/)
+[Novedades de v0.2.25](RELEASE_0.2.25_NOTES.md) · [Histórico de versiones](docs/releases/)
 
 ### Seguir a un jugador
 
