@@ -57,6 +57,14 @@ test("standings show trophy for leader and green/red arrows", () => {
   assert.match(up[0].title, /Sube 2 puestos/);
   assert.equal(down.length, 1);
   assert.match(down[0].title, /Baja 1 puesto/);
+  // Fixed position column: every row keeps number + icon slot, even
+  // without trophy/arrow, so team names stay aligned.
+  assert.equal(walk(c.shadowRoot,
+    x => x.className === "fbm-position-number").length, 3);
+  assert.equal(walk(c.shadowRoot,
+    x => x.className === "fbm-position-icon").length, 3);
+  assert.match(source, /\.fbm-position-number\{flex:0 0 1\.5em/);
+  assert.match(source, /\.fbm-position-icon\{flex:0 0 2\.2em/);
 });
 
 test("timeline filters by team and shirt number", () => {

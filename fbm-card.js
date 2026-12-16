@@ -1,4 +1,7 @@
 const FBM_TEAM_CONTENT_STYLES = `
+      .fbm-position{display:inline-flex;align-items:center;gap:2px;min-width:3.9em}
+      .fbm-position-number{flex:0 0 1.5em;text-align:right;font-variant-numeric:tabular-nums}
+      .fbm-position-icon{flex:0 0 2.2em;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
       .fbm-player-person{display:flex;align-items:center;gap:8px;min-width:0}
       .fbm-player-photo{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;background:var(--secondary-background-color,#eee)}
       .fbm-fixture-side{display:flex;align-items:center;gap:7px;min-width:0}
@@ -227,18 +230,22 @@ function fbmTranslateTree(root, language) {
 // Position cell: trophy for the leader, green/red arrow when the archived
 // snapshots show a climb/drop versus the previous comparable round.
 function fbmPositionContent(create, team) {
+  // Fixed-width number plus an always-present icon slot, so team names
+  // stay aligned whether the row shows a trophy, an arrow or nothing.
   const wrap = create("span", "", "fbm-position");
-  wrap.append(create("span", String(team.posicion ?? "—")));
+  wrap.append(create("span", String(team.posicion ?? "—"),
+    "fbm-position-number"));
+  const slot = create("span", "", "fbm-position-icon");
   if (team.posicion === 1) {
-    const cup = create("span", " 🏆", "fbm-cup");
+    const cup = create("span", "🏆", "fbm-cup");
     cup.setAttribute("aria-label", "Primero");
     cup.title = "Primero";
-    wrap.append(cup);
+    slot.append(cup);
   }
   const delta = team.delta_posicion;
   if (Number.isInteger(delta) && delta !== 0) {
     const up = delta > 0;
-    const arrow = create("span", up ? " ↑" : " ↓",
+    const arrow = create("span", up ? "↑" : "↓",
       up ? "fbm-pos-up" : "fbm-pos-down");
     arrow.setAttribute("style", "color:" + (up ? "#2e9e5b" : "#d9534f") +
       ";font-weight:800");
@@ -246,8 +253,9 @@ function fbmPositionContent(create, team) {
       (Math.abs(delta) === 1 ? " puesto" : " puestos") +
       " respecto a la jornada anterior";
     arrow.setAttribute("aria-label", arrow.title);
-    wrap.append(arrow);
+    slot.append(arrow);
   }
+  wrap.append(slot);
   return wrap;
 }
 

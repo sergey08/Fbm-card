@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.25b2 — Columna de posición alineada (beta)
+
+- Corrección visual: columna POS de ancho fijo con hueco reservado para copa/flecha; los nombres de equipo quedan alineados en todas las filas. Sin cambios funcionales respecto a la b1.
+
 ## v0.2.25b1 — Próximo partido, flechas, filtros e inglés (beta)
 
 - Sensor de próximo partido y calendario por grupo seguido, con evento `fbm_match_finished` al finalizar un partido con marcador. Solo datos archivados.
