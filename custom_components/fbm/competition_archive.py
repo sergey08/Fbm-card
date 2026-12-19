@@ -45,6 +45,26 @@ def _official_team_crest(value):
     return None
 
 
+def _apk_team_crest(value):
+    """Build the official crest URL from its opaque FBM identifier.
+
+    The schedule DTO carries the crest as an opaque identifier in
+    ``imgEquipoLocal``/``imgEquipoVisitante`` when it is not an inline
+    image; the card resolves it through the verified APK endpoint
+    ``imagenes.ashx?tipo=escudo&id=...``. Retain that same URL so the
+    archive, the sensor and every card share one crest source.
+    """
+    if type(value) is not str:
+        return None
+    identifier = value.strip()
+    if not identifier or len(identifier) > 256:
+        return None
+    if not identifier.isascii() or not identifier.isalnum():
+        return None
+    return ("https://appaficionfbm.gesdeportiva.es/imagenes.ashx"
+            "?tipo=escudo&id=" + identifier)
+
+
 class CompetitionArchive:
     """Versioned snapshots deduplicated by verified competition identity."""
 
@@ -332,7 +352,8 @@ class CompetitionArchive:
                 raise ValueError("Registro deportivo inválido")
             item = {k: v for k, v in row.items() if k in approved}
             if source == "standings":
-                crest = _official_team_crest(row.get("escudo"))
+                crest = (_official_team_crest(row.get("escudo"))
+                         or _apk_team_crest(row.get("escudo")))
                 if crest:
                     item["escudo"] = crest
             elif source == "fixtures":
@@ -344,6 +365,7 @@ class CompetitionArchive:
                     reference = row.get(f"escudo_{side}")
                     crest = (_official_team_crest(image)
                              or _official_team_crest(reference)
+                             or _apk_team_crest(reference)
                              or image_data_uri(image, max_bytes=65536))
                     if crest and crest_chars + len(crest) <= 256 * 1024:
                         crests[name] = crest

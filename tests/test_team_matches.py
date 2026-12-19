@@ -22,7 +22,9 @@ MATCHES = [
      "marcador": {"local": 50, "visitante": 40}},
     {"id": "m2", "local": "Otro", "visitante": "Pinto", "estado": "scheduled",
      "fecha": "20/12/2026", "hora": "13:45", "jornada": 9,
-     "campo": "Pabellón Andrés Casado", "direccion": "Avda. Juan Carlos I, 12"},
+     "campo": "Pabellón Andrés Casado", "direccion": "Avda. Juan Carlos I, 12",
+     "escudo_local": "escudo-otro", "escudo_visitante": "escudo-pinto",
+     "img_local": "x" * 2000},
     {"id": "m3", "local": "Pinto", "visitante": "Lejos", "estado": "scheduled",
      "fecha": "10/01/2027", "hora": "10:00", "jornada": 10},
     {"id": "m4", "local": "Ajeno", "visitante": "Otro", "estado": "scheduled",
@@ -48,6 +50,9 @@ class TeamMatchesTests(unittest.TestCase):
         self.assertIn("2026-12-20T13:45", match["start"])
         self.assertIn("google.com/maps", match["maps_url"])
         self.assertIn("Andr%C3%A9s", match["maps_url"])
+        self.assertEqual(match["escudo_local"], "escudo-otro")
+        self.assertEqual(match["escudo_visitante"], "escudo-pinto")
+        self.assertNotIn("img_local", match)  # oversized crest dropped
 
     def test_next_match_none_without_future(self):
         now = datetime(2027, 6, 1, tzinfo=mod.MADRID)

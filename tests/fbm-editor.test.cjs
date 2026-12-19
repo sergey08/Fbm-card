@@ -158,7 +158,9 @@ test("unified editor exposes both competition views and keeps legacy configurati
   assert.equal(field(editor, "Sensor de competiciones").value, "sensor.competiciones");
   const card = new (registry.get("fbm-card"))();
   card.setConfig(editor.lastEvent.detail.config);
-  assert.equal(card._competitionView._config.initial_tab, "upcoming");
+  // "Próximos partidos" now lists every followed team, not one agenda.
+  assert.equal(card._competitionView, null);
+  assert.equal(card._nextMatchesView._config.entity, "sensor.competiciones");
   assert.ok(registry.get("fbm-competition-card"));
 });
 

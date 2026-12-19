@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.2.26b4 — Próximos partidos: escudos visibles (beta)
+
+- Corrección de raíz de los escudos que no se veían en «Próximos partidos»: FBM entrega cada escudo como identificador opaco y el archivo lo descartaba, así que el mapa de escudos archivados quedaba vacío. Ahora el archivo guarda la URL oficial del escudo (`imagenes.ashx?tipo=escudo`) en fixtures y clasificación, y el sensor la sirve en `next_match` y en la clasificación.
+- La tarjeta además rescata los escudos desde el calendario del equipo seguido cuando el archivo aún no los tiene, exactamente igual que la agenda de competición, para que se vean desde la primera carga tras actualizar.
+
+## v0.2.26b3 — Próximos partidos: estética, escudos y detalle (beta)
+
+- La vista «Próximos partidos» usa la misma estética que el resto de tarjetas: fuera el fondo ámbar completo de cada partido; el equipo seguido se marca solo con el borde y el nombre en ámbar, como en la clasificación.
+- Escudos visibles: el sensor enriquece `next_match` con los escudos https archivados y la tarjeta carga los escudos archivados (incluidos los internos) por el websocket local, igual que la agenda de competición. Sin descargas nuevas a FBM.
+- El nombre de cada equipo abre su detalle con estadísticas (partidos, clasificación y jugadores) reutilizando la vista de competición, con botón «‹ Volver a próximos partidos».
+
+## v0.2.26b2 — Corrección «Illegal constructor» (beta)
+
+- La vista de próximos partidos se registra ahora como elemento personalizado (`fbm-next-matches-card`) y se crea con `document.createElement`; en la b1 se construía directamente sin registrar y el editor mostraba «Illegal constructor». Test de regresión del registro.
+
+## v0.2.26b1 — Tarjeta de próximos partidos (beta)
+
+- El tipo «Próximos partidos» muestra ahora el próximo partido de todos los equipos seguidos (antes, la agenda de una sola competición), ordenados por fecha y hora, con jornada, escudos, competición/grupo/fase y pabellón enlazado a Maps; equipo seguido resaltado en ámbar y estado vacío claro. Editor visual de título, idioma y sensor.
+- Los atributos del próximo partido (sensor y `sensor.competiciones`) incluyen ahora las referencias de escudo de local y visitante, de forma compatible.
+
 ## v0.2.25 — Próximo partido, flechas e inglés
 
 - Sensor de próximo partido y calendario por grupo seguido (rival, jornada, pabellón, dirección y enlace a Maps), con evento `fbm_match_finished` al finalizar un partido con marcador. Solo datos archivados, sin descargas nuevas.
