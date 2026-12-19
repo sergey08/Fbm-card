@@ -19,7 +19,13 @@ class E {
 }
 function load() {
   const registry = new Map();
-  const context = {HTMLElement: E, document: {createElement: t => new E(t)},
+  const context = {HTMLElement: E, document: {createElement: t => {
+      // Emulate the browser: createElement builds the registered
+      // class; an unregistered HTMLElement subclass cannot be
+      // constructed directly ("Illegal constructor").
+      const cls = registry.get(t);
+      return cls ? new cls() : new E(t);
+    }},
     customElements: {define: (k, v) => registry.set(k, v),
       get: k => registry.get(k)},
     window: {customCards: []}, console, URL,
@@ -94,6 +100,20 @@ test("next matches card empty state and English", () => {
     /No hay próximos partidos de los equipos seguidos\./);
   assert.match(source, /"No hay próximos partidos de los equipos seguidos\.":\s*"No upcoming matches for the followed teams\."/);
   assert.match(source, /"Próximos partidos": "Upcoming matches"/);
+});
+
+test("next matches view is a registered custom element", () => {
+  // Regression v0.2.26b1: FBMNextMatchesCard extended HTMLElement but
+  // was never registered and was built with `new`, which throws
+  // "Illegal constructor" in a real browser.
+  assert.doesNotMatch(source, /new FBMNextMatchesCard\(\)/);
+  const {registry} = load();
+  assert.ok(registry.get("fbm-next-matches-card"),
+    "fbm-next-matches-card must be registered");
+  const card = new (registry.get("fbm-card"))();
+  card.setConfig({modo_experimental: true, tipo_tarjeta: "proximos"});
+  assert.ok(card._nextMatchesView instanceof
+    registry.get("fbm-next-matches-card"));
 });
 
 test("next matches editor offers title, language and sensor only", () => {

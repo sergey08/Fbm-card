@@ -1103,7 +1103,7 @@ class FBMCard extends HTMLElement {
       // every followed team instead of one competition agenda.
       // group_index from older configs is accepted and ignored.
       this._competitionView = null;
-      this._nextMatchesView ||= new FBMNextMatchesCard();
+      this._nextMatchesView ||= document.createElement("fbm-next-matches-card");
       this._nextMatchesView.setConfig({
         title: config.title || "Próximos partidos",
         entity: config.entity || "sensor.competiciones",
@@ -3784,6 +3784,8 @@ if (!customElements.get("fbm-competition-card-editor"))
 
 if (!customElements.get("fbm-competition-card"))
   customElements.define("fbm-competition-card", FBMCompetitionCard);
+if (!customElements.get("fbm-next-matches-card"))
+  customElements.define("fbm-next-matches-card", FBMNextMatchesCard);
 window.customCards = window.customCards || [];
 
 

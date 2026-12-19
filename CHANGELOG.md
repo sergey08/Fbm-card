@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.26b2 — Corrección «Illegal constructor» (beta)
+
+- La vista de próximos partidos se registra ahora como elemento personalizado (`fbm-next-matches-card`) y se crea con `document.createElement`; en la b1 se construía directamente sin registrar y el editor mostraba «Illegal constructor». Test de regresión del registro.
+
 ## v0.2.26b1 — Tarjeta de próximos partidos (beta)
 
 - El tipo «Próximos partidos» muestra ahora el próximo partido de todos los equipos seguidos (antes, la agenda de una sola competición), ordenados por fecha y hora, con jornada, escudos, competición/grupo/fase y pabellón enlazado a Maps; equipo seguido resaltado en ámbar y estado vacío claro. Editor visual de título, idioma y sensor.
