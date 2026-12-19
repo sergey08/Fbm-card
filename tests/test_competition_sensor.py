@@ -208,6 +208,44 @@ class SensorTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(match["img_local"], url)
             self.assertNotIn("img_visitante", match)
 
+    async def test_opaque_crest_ids_are_archived_as_official_urls(self):
+        # Regression v0.2.26b4: in real data the schedule DTO carries
+        # each crest as an opaque identifier (escudo_local/visitante),
+        # not an inline image or a full URL. The archive dropped it,
+        # so escudos stayed empty, the sensor merged nothing and the
+        # next-matches card showed no crests in any group.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "archive.db")
+            archive = Archive(path)
+            identity = {"season_verified": True, "season_id": "season",
+                        "phase_id": "phase", "group_id": "group"}
+            archive.follow(identity, display={"team_name": "Team"})
+            future = (datetime.now(Sensor.ZoneInfo("Europe/Madrid"))
+                      .date().isoformat())
+            archive.record(identity, "standings", {"clasificacion": [
+                {"id": "team1", "equipo": "Team", "posicion": 1,
+                 "escudo": "abc123"},
+                {"id": "team2", "equipo": "Other", "posicion": 2,
+                 "escudo": "not a crest!"}]})
+            archive.record(identity, "fixtures", {"partidos": [
+                {"id": "game1", "local": "Other", "visitante": "Team",
+                 "estado": "scheduled", "fecha": future, "hora": "23:59",
+                 "escudo_local": "def456", "escudo_visitante": "abc123"},
+            ]})
+            base = ("https://appaficionfbm.gesdeportiva.es/imagenes.ashx"
+                    "?tipo=escudo&id=")
+            self.assertEqual(
+                archive.latest(identity, "fixtures")["payload"]["escudos"],
+                {"Other": base + "def456", "Team": base + "abc123"})
+            summary = Sensor._read_competition_summary(path)
+            match = summary["groups"][0]["next_match"]
+            self.assertEqual(match["img_local"], base + "def456")
+            self.assertEqual(match["img_visitante"], base + "abc123")
+            ranking = {row["equipo"]: row
+                       for row in summary["groups"][0]["ranking"]}
+            self.assertEqual(ranking["Team"]["escudo"], base + "abc123")
+            self.assertNotIn("escudo", ranking["Other"])
+
 
 if __name__ == "__main__":
     unittest.main()

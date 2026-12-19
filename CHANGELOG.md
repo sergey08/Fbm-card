@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.26b4 — Próximos partidos: escudos visibles (beta)
+
+- Corrección de raíz de los escudos que no se veían en «Próximos partidos»: FBM entrega cada escudo como identificador opaco y el archivo lo descartaba, así que el mapa de escudos archivados quedaba vacío. Ahora el archivo guarda la URL oficial del escudo (`imagenes.ashx?tipo=escudo`) en fixtures y clasificación, y el sensor la sirve en `next_match` y en la clasificación.
+- La tarjeta además rescata los escudos desde el calendario del equipo seguido cuando el archivo aún no los tiene, exactamente igual que la agenda de competición, para que se vean desde la primera carga tras actualizar.
+
 ## v0.2.26b3 — Próximos partidos: estética, escudos y detalle (beta)
 
 - La vista «Próximos partidos» usa la misma estética que el resto de tarjetas: fuera el fondo ámbar completo de cada partido; el equipo seguido se marca solo con el borde y el nombre en ámbar, como en la clasificación.

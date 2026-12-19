@@ -3166,8 +3166,11 @@ class FBMNextMatchesCard extends HTMLElement {
   }
   // Archived crests live in the fixtures payload, not in the sensor
   // (inline images are too bulky for state attributes). Load them per
-  // group over the local websocket archive, like the competition
-  // agenda does; never download from FBM for this card.
+  // group over the local websocket archive, exactly like the
+  // competition agenda: when the archive has no crest for a side
+  // (archives written before crest references were retained), fall
+  // back to the anchor team's schedule, whose img_/escudo_ fields
+  // carry the crest image or its official identifier.
   async _loadCrests(groups) {
     if (!this._hass?.callWS) return;
     const wanted = groups.filter(group => group.next_match &&
@@ -3201,6 +3204,31 @@ class FBMNextMatchesCard extends HTMLElement {
           this._crests.set(
             this._groupKey(group) + "|" + fbmCrestKey(name), crest);
           changed = true;
+        }
+        const match = group.next_match;
+        const missing = ["local", "visitante"].some(side =>
+          !this._crest(match, side, group, match[side]));
+        const start = typeof match.start === "string"
+          ? match.start.slice(0, 10) : "";
+        if (missing && /^\d{4}-\d{2}-\d{2}$/.test(start)) {
+          const day = 86400000;
+          const from = new Date(Date.parse(start) - day)
+            .toISOString().slice(0, 10);
+          const to = new Date(Date.parse(start) + day)
+            .toISOString().slice(0, 10);
+          const live = await this._hass.callWS({
+            type: "fbm/team/schedule", entry_id: entries[0],
+            equipo: anchor.id, desde: from, hasta: to});
+          const found = Object.create(null);
+          fbmAddFixtureCrests(this, found, live?.partidos || []);
+          for (const [name, crest] of Object.entries(found)) {
+            const key = this._groupKey(group) + "|" + name;
+            this._crests = this._crests || new Map();
+            if (!this._crests.has(key)) {
+              this._crests.set(key, crest);
+              changed = true;
+            }
+          }
         }
       }
       if (changed && !this._detail) this._render();

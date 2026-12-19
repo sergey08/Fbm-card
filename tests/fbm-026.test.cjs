@@ -179,3 +179,45 @@ test("next matches: no amber block, team names open team detail", async () => {
   assert.equal(view._detail, null);
   assert.match(texts(view.shadowRoot).join(" "), /ARISTOS B/);
 });
+
+test("next matches crests fall back to schedule when archive has none", async () => {
+  // Regression v0.2.26b4, real shape from Iván's HA: sensor
+  // next_match and ranking carry no crest fields and the archived
+  // fixtures payload has no escudos map, so the b3 card showed no
+  // crests. The competition agenda rescues crests from the anchor
+  // team's schedule (escudo_local/visitante opaque identifiers);
+  // next matches must do the same.
+  const {registry} = load();
+  const card = new (registry.get("fbm-card"))();
+  card.setConfig({modo_experimental: true, tipo_tarjeta: "proximos"});
+  const g = group("GRUPO EGIDO PINTOBASKET NEGRO",
+    match("BALONCESTO ARISTOS B", "GRUPO EGIDO PINTOBASKET NEGRO",
+      "2026-12-19T13:45:00+01:00",
+      {escudo_local: undefined, escudo_visitante: undefined}));
+  g.ranking = [
+    {id: "aristos", equipo: "BALONCESTO ARISTOS B"},
+    {id: "pinto", equipo: "GRUPO EGIDO PINTOBASKET NEGRO"}];
+  const calls = [];
+  card.hass = {language: "es",
+    callWS: async msg => { calls.push(msg);
+      if (msg.type === "fbm/client/entries") return {entries: ["e1"]};
+      if (msg.type === "fbm/competition/team_snapshot")
+        return {found: true, fixtures: {partidos: []}};
+      if (msg.type === "fbm/team/schedule")
+        return {partidos: [{local: "BALONCESTO ARISTOS B",
+          visitante: "GRUPO EGIDO PINTOBASKET NEGRO",
+          escudo_local: "abc123", escudo_visitante: "def456"}]};
+      return {jugadores: [], partidos: [], escudos: {}}; },
+    states: {"sensor.competiciones": {state: "1",
+      attributes: {groups: [g]}}}};
+  const view = card._nextMatchesView;
+  for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r));
+  const schedule = calls.find(msg => msg.type === "fbm/team/schedule");
+  assert.ok(schedule, "schedule fallback must run");
+  assert.equal(schedule.equipo, "pinto");
+  assert.ok(schedule.desde <= "2026-12-19" && schedule.hasta >= "2026-12-19");
+  const imgs = walk(view.shadowRoot, x => x.tagName === "img");
+  assert.equal(imgs.length, 2);
+  assert.match(imgs[0].src, /imagenes\.ashx\?tipo=escudo&id=abc123$/);
+  assert.match(imgs[1].src, /imagenes\.ashx\?tipo=escudo&id=def456$/);
+});
