@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.26 — Próximos partidos de todos los equipos seguidos
+
+- El tipo «Próximos partidos» muestra ahora el próximo partido de todos los equipos seguidos (antes, la agenda de una sola competición), ordenados por fecha y hora, con jornada, escudos, competición/grupo/fase y pabellón enlazado a Maps. Misma estética que el resto de tarjetas; el equipo seguido se marca con el borde y el nombre en ámbar suave, como en la clasificación, y hay estado vacío claro. Editor visual de título, idioma y sensor; las configuraciones existentes siguen funcionando.
+- El nombre de cada equipo abre su detalle con estadísticas (partidos, clasificación y jugadores) reutilizando la vista de competición, con botón «‹ Volver a próximos partidos».
+- Escudos de raíz: FBM entrega cada escudo como identificador opaco y el archivo lo descartaba, así que el mapa de escudos archivados quedaba vacío. Ahora el archivo guarda la URL oficial del escudo (`imagenes.ashx?tipo=escudo`) en partidos y clasificación, el sensor la sirve en `next_match` y en la clasificación, y la tarjeta rescata los escudos desde el calendario del equipo seguido cuando el archivo aún no los tiene, igual que la agenda de competición. Sin descargas nuevas a FBM.
+- Los atributos del próximo partido (sensor y `sensor.competiciones`) incluyen las referencias de escudo de local y visitante, de forma compatible.
+
 ## v0.2.25 — Próximo partido, flechas e inglés
 
 - Sensor de próximo partido y calendario por grupo seguido (rival, jornada, pabellón, dirección y enlace a Maps), con evento `fbm_match_finished` al finalizar un partido con marcador. Solo datos archivados, sin descargas nuevas.

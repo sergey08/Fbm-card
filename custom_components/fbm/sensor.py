@@ -234,7 +234,15 @@ def _read_competition_summary(path: str) -> dict:
             standings, fixtures = snapshots
             count_teams = (len(json.loads(standings[1])["clasificacion"])
                            if standings else None)
-            matches = json.loads(fixtures[1])["partidos"] if fixtures else []
+            fixtures_payload = json.loads(fixtures[1]) if fixtures else {}
+            matches = fixtures_payload.get("partidos") or []
+            # Archived crest map (team name -> crest). Only bounded
+            # https URLs go into state attributes; inline data-URI
+            # crests stay in the websocket archive payload, too bulky
+            # for the sensor. Cards merge both sources.
+            archived_crests = fixtures_payload.get("escudos")
+            if not isinstance(archived_crests, dict):
+                archived_crests = {}
             count_matches = len(matches) if fixtures else None
             # Compact, public sporting information for HA/MCP state reads.
             # No rosters, player IDs, photos or raw FBM response fields.
@@ -274,6 +282,16 @@ def _read_competition_summary(path: str) -> dict:
             followed_team = anchor_team_name(
                 {"anchor_team_id": anchor_team_id, "team_name": team_name},
                 ranking)
+            upcoming_match = next_match(matches, followed_team, now)
+            if upcoming_match:
+                for side in ("local", "visitante"):
+                    if upcoming_match.get(f"img_{side}"):
+                        continue
+                    crest = archived_crests.get(upcoming_match.get(side))
+                    if (isinstance(crest, str)
+                            and crest.startswith("https://")
+                            and len(crest) <= 1024):
+                        upcoming_match[f"img_{side}"] = crest
             result.append({
                 "season_id": season, "phase_id": phase, "group_id": group_id,
                 "phase_name": phase_name, "group_name": group_name,
@@ -288,7 +306,7 @@ def _read_competition_summary(path: str) -> dict:
                 "upcoming": _upcoming_fixtures(matches, now),
                 "past_fixtures": _upcoming_fixtures(matches, now, past=True),
                 "round_status": _round_status(matches, today),
-                "next_match": next_match(matches, followed_team, now),
+                "next_match": upcoming_match,
                 "_anchor_team_name": followed_team,
             })
     return {"count": len(groups), "groups": result}

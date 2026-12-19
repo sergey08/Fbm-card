@@ -6,6 +6,15 @@ FBM Card combines a Home Assistant integration and Lovelace cards for public FBM
 
 - Follow several groups; standings show green/red position arrows versus the previous comparable archived round, a trophy for the leader, ‹ › navigation through past rounds reconstructed from archived results and the followed team's row highlighted in amber (since v0.2.25).
 - Next-match sensor and calendar per followed group, plus an `fbm_match_finished` event for automations (since v0.2.25). Archived data only, no extra FBM downloads.
+- **Upcoming matches card** (card type **Próximos partidos**, since v0.2.26): the next match of every followed team in one card, ordered by kick-off, with round, date and time, crests, venue linked to Maps and the followed team marked in amber. Tapping a team name opens its team detail (matches, standings and players) with a back button to the list. Minimal YAML:
+
+  ```yaml
+  type: custom:fbm-card
+  modo_experimental: true
+  tipo_tarjeta: proximos
+  title: Upcoming matches
+  entity: sensor.competiciones
+  ```
 - Repair issues warn when refresh fails repeatedly, the phase/group changes or archived data goes stale (since v0.2.25).
 - Play-by-play with period, team and shirt-number filters; player chart with metric selector.
 - Team form at a glance: last five results, streak, scoring averages and per-round chart (since v0.2.24).
@@ -36,6 +45,15 @@ Al confirmar el seguimiento de una competición, se activa su sincronización au
 - Seguir varios grupos y consultar clasificaciones, jornadas, enfrentamientos y resultados oficiales.
 - Ver la forma de un equipo de un vistazo: últimos cinco resultados, racha, medias de puntos y gráfico por jornada (desde v0.2.24).
 - Sensor de próximo partido y calendario por grupo seguido, con evento `fbm_match_finished` para automatizaciones (desde v0.2.25). Solo datos archivados.
+- **Tarjeta de próximos partidos** (tipo **Próximos partidos** del editor, desde v0.2.26): el próximo partido de todos los equipos seguidos en una sola tarjeta, ordenados por fecha y hora, con jornada, escudos, pabellón enlazado a Maps y el equipo seguido marcado en ámbar. Al tocar el nombre de un equipo se abre su detalle (partidos, clasificación y jugadores) con botón de vuelta a la lista. Editor visual de título, idioma y sensor; YAML mínimo:
+
+  ```yaml
+  type: custom:fbm-card
+  modo_experimental: true
+  tipo_tarjeta: proximos
+  title: Próximos partidos
+  entity: sensor.competiciones
+  ```
 - Flechas de posición en la clasificación, copa para el primero, navegación ‹ › por jornadas pasadas reconstruidas desde resultados archivados y la fila del equipo seguido resaltada en ámbar; avisos de reparación si los datos dejan de refrescarse o cambia la fase (desde v0.2.25).
 - Filtros por equipo y dorsal en el jugada a jugada y selector de métrica en el gráfico del jugador (desde v0.2.25).
 - Interfaz en español e inglés con idioma automático de Home Assistant (`idioma: auto|es|en`, desde v0.2.25).
