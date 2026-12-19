@@ -178,7 +178,8 @@ const FBM_I18N_EN = {
   "Partidos del grupo": "Group matches", "Partidos del equipo": "Team matches",
   "Ver solo mi equipo": "Show only my team", "Ver todo el grupo": "Show whole group",
   "No hay partidos que coincidan con la selección.": "No matches for this selection.",
-  "Volver a la búsqueda": "Back to search", "Sin equipo seleccionado": "No team selected",
+  "Volver a la búsqueda": "Back to search",
+  "‹ Volver a próximos partidos": "‹ Back to upcoming matches", "Sin equipo seleccionado": "No team selected",
   "★ Quitar de favoritos": "★ Remove from favourites",
   "☆ Añadir a favoritos": "☆ Add to favourites",
   "Seleccionar equipo": "Select team", "Seleccionar equipo:": "Select team:",
@@ -3124,6 +3125,7 @@ class FBMNextMatchesCard extends HTMLElement {
     const entity = this._config?.entity;
     const before = this._hass?.states?.[entity]?.attributes?.groups;
     this._hass = hass;
+    if (this._detail) { this._detail.hass = hass; return; }
     const after = hass?.states?.[entity]?.attributes?.groups;
     if (before === after ||
         JSON.stringify(before) === JSON.stringify(after)) return;
@@ -3144,14 +3146,82 @@ class FBMNextMatchesCard extends HTMLElement {
   }
   _crest(match, side, group, name) {
     const verified = value => this._verifiedCrest(value);
-    const apk = value => this._apkCrestUrl(value);
+    const inline = value => typeof value === "string" &&
+      value.length <= 90000 &&
+      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(value)
+      ? value : "";
+    const apk = value => inline(value) ? "" : this._apkCrestUrl(value);
     const ranking = Array.isArray(group.ranking) ? group.ranking : [];
     const row = ranking.find(team =>
       fbmCrestKey(team.equipo) === fbmCrestKey(name));
-    const image = verified(match["img_" + side]) ||
-      apk(match["escudo_" + side]) || verified(row?.escudo) ||
-      apk(row?.escudo);
+    const archived = this._crests?.get(
+      this._groupKey(group) + "|" + fbmCrestKey(name));
+    const image = archived || verified(match["img_" + side]) ||
+      inline(match["img_" + side]) || apk(match["escudo_" + side]) ||
+      verified(row?.escudo) || apk(row?.escudo);
     return typeof image === "string" ? image : "";
+  }
+  _groupKey(group) {
+    return JSON.stringify([group.season_id, group.phase_id, group.group_id]);
+  }
+  // Archived crests live in the fixtures payload, not in the sensor
+  // (inline images are too bulky for state attributes). Load them per
+  // group over the local websocket archive, like the competition
+  // agenda does; never download from FBM for this card.
+  async _loadCrests(groups) {
+    if (!this._hass?.callWS) return;
+    const wanted = groups.filter(group => group.next_match &&
+      !this._crestGroups?.has(this._groupKey(group)));
+    if (!wanted.length) return;
+    this._crestGroups = this._crestGroups || new Set();
+    for (const group of wanted) this._crestGroups.add(this._groupKey(group));
+    try {
+      const {entries} = await this._hass.callWS({type: "fbm/client/entries"});
+      if (entries?.length !== 1) return;
+      let changed = false;
+      for (const group of wanted) {
+        const ranking = Array.isArray(group.ranking) ? group.ranking : [];
+        const anchor = ranking.find(team => team.id &&
+          fbmCrestKey(team.equipo) ===
+            fbmCrestKey(group.followed_team || group.team_name)) ||
+          ranking.find(team => team.id);
+        if (!anchor) continue;
+        const data = await this._hass.callWS({
+          type: "fbm/competition/team_snapshot",
+          entry_id: entries[0], equipo: anchor.id});
+        for (const [name, value] of
+             Object.entries(data.fixtures?.escudos || {})) {
+          if (typeof value !== "string") continue;
+          const inline = value.length <= 90000 &&
+            /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/
+              .test(value);
+          const crest = this._verifiedCrest(value) || (inline ? value : "");
+          if (!crest) continue;
+          this._crests = this._crests || new Map();
+          this._crests.set(
+            this._groupKey(group) + "|" + fbmCrestKey(name), crest);
+          changed = true;
+        }
+      }
+      if (changed && !this._detail) this._render();
+    } catch (_) {
+      // Matches stay readable without crests when the archive is away.
+    }
+  }
+  _openTeamDetail(group, team) {
+    const groups = this._hass?.states?.[this._config.entity]
+      ?.attributes?.groups || [];
+    const index = Math.max(0, groups.indexOf(group));
+    const view = document.createElement("fbm-competition-card");
+    view.setConfig({title: group.competition_name || this._config.title,
+      entity: this._config.entity, group_index: index,
+      idioma: this._config.idioma});
+    view.hass = this._hass;
+    view._selectedGroup = view._groupKey(group);
+    view._groupIndex = index;
+    this._detail = view;
+    this._render();
+    void view._openTeam(team);
   }
   _when(match, language) {
     const start = typeof match.start === "string"
@@ -3182,8 +3252,18 @@ class FBMNextMatchesCard extends HTMLElement {
       img.addEventListener("error", () => img.remove(), { once: true });
       box.append(img);
     }
-    const label = this._el("span", name,
-      followed ? "fbm-next-followed" : "");
+    const ranking = Array.isArray(group.ranking) ? group.ranking : [];
+    const row = ranking.find(team => team.id &&
+      fbmCrestKey(team.equipo) === fbmCrestKey(name));
+    const label = this._el(row ? "button" : "span", name,
+      "fbm-next-team" + (followed ? " fbm-next-followed" : ""));
+    if (row) {
+      label.type = "button";
+      label.setAttribute("aria-label",
+        "Ver estadísticas de " + name);
+      label.addEventListener("click", () =>
+        this._openTeamDetail(group, row));
+    }
     box.append(label);
     return box;
   }
@@ -3192,11 +3272,31 @@ class FBMNextMatchesCard extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const style = this._el("style");
     style.textContent = `
-      ha-card{padding:16px}
-      h2{margin:0 0 4px;font-size:1.25rem}
-      .muted{color:var(--secondary-text-color,#737373)}
-      .fbm-next-followed{font-weight:800}
+      :host{display:block;min-width:0}
+      ha-card{padding:16px;line-height:1.5;box-sizing:border-box;min-width:0;overflow:hidden}
+      h2{font-size:1.15rem;margin:0 0 4px;font-weight:700}
+      .muted{color:var(--secondary-text-color,#777);font-size:.87rem;margin:8px 0 12px}
+      .back{display:inline-flex;align-items:center;margin:0 0 12px;padding:8px 12px;border:1px solid var(--divider-color,#ddd);border-radius:9px;background:var(--secondary-background-color,#eee);color:var(--primary-text-color,#222);font-weight:600;cursor:pointer}
+      .fbm-next-fixture{box-shadow:inset 4px 0 #f59e0b}
+      .fbm-next-team{font:inherit;background:transparent;border:0;padding:0;color:inherit;cursor:pointer;text-align:left}
+      .fbm-fixture-away .fbm-next-team{text-align:right}
+      .fbm-next-team:hover{color:var(--primary-color,#1976d2)}
+      .fbm-next-followed{font-weight:800;color:color-mix(in srgb,#f59e0b 55%,var(--primary-text-color,#222))}
       ${FBM_TEAM_CONTENT_STYLES}`;
+    if (this._detail) {
+      const wrap = this._el("div");
+      const back = this._el("button", "‹ Volver a próximos partidos",
+        "back");
+      back.type = "button";
+      back.addEventListener("click", () => {
+        this._detail = null; this._render();
+      });
+      wrap.append(back, this._detail);
+      const language = fbmLanguage(this._config, this._hass);
+      fbmTranslateTree(wrap, language);
+      this.shadowRoot.replaceChildren(style, wrap);
+      return;
+    }
     const card = this._el("ha-card");
     card.append(this._el("h2", this._config.title || "Próximos partidos"));
     const sensor = this._hass?.states?.[this._config.entity];
@@ -3208,6 +3308,7 @@ class FBMNextMatchesCard extends HTMLElement {
         group.next_match && typeof group.next_match === "object")
       .sort((a, b) => String(a.next_match.start || "9999")
         .localeCompare(String(b.next_match.start || "9999")));
+    void this._loadCrests(upcoming);
     if (!upcoming.length) {
       card.append(this._el("p", groups.length
         ? "No hay próximos partidos de los equipos seguidos."
@@ -3218,7 +3319,7 @@ class FBMNextMatchesCard extends HTMLElement {
       const match = group.next_match;
       const followed = group.followed_team || group.team_name || match.team;
       const box = this._el("article", undefined,
-        "fbm-fixture fbm-current-team");
+        "fbm-fixture fbm-next-fixture");
       box.setAttribute("aria-label", "Tu equipo: " + (followed || ""));
       const top = this._el("div", undefined, "fbm-match-header");
       top.append(this._el("strong", Number.isInteger(match.jornada)

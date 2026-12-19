@@ -179,6 +179,35 @@ class SensorTests(unittest.IsolatedAsyncioTestCase):
         await sensor.async_update()
         self.assertFalse(sensor._attr_available)
 
+    async def test_next_match_gets_archived_https_crests(self):
+        # Regression v0.2.26b3: archived competition fixtures carry no
+        # crest fields, so next_match had none and the card showed no
+        # crests. Bounded https crests from the archived escudos map
+        # are merged in; inline data-URI crests stay out of attributes.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "archive.db")
+            archive = Archive(path)
+            identity = {"season_verified": True, "season_id": "season",
+                        "phase_id": "phase", "group_id": "group"}
+            archive.follow(identity, display={"team_name": "Team"})
+            future = (datetime.now(Sensor.ZoneInfo("Europe/Madrid"))
+                      .date().isoformat())
+            url = ("https://appaficionfbm.gesdeportiva.es/imagenes.ashx"
+                   "?tipo=escudo&id=abc123")
+            archive.record(identity, "standings", {"clasificacion": [
+                {"id": "team1", "equipo": "Team", "posicion": 1},
+                {"id": "team2", "equipo": "Other", "posicion": 2}]})
+            archive.record(identity, "fixtures", {"partidos": [
+                {"id": "game1", "local": "Other", "visitante": "Team",
+                 "estado": "scheduled", "fecha": future, "hora": "23:59",
+                 "img_local": url,
+                 "img_visitante": "data:image/png;base64,iVBORw0KGgo="},
+            ]})
+            summary = Sensor._read_competition_summary(path)
+            match = summary["groups"][0]["next_match"]
+            self.assertEqual(match["img_local"], url)
+            self.assertNotIn("img_visitante", match)
+
 
 if __name__ == "__main__":
     unittest.main()

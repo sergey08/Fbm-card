@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.26b3 — Próximos partidos: estética, escudos y detalle (beta)
+
+- La vista «Próximos partidos» usa la misma estética que el resto de tarjetas: fuera el fondo ámbar completo de cada partido; el equipo seguido se marca solo con el borde y el nombre en ámbar, como en la clasificación.
+- Escudos visibles: el sensor enriquece `next_match` con los escudos https archivados y la tarjeta carga los escudos archivados (incluidos los internos) por el websocket local, igual que la agenda de competición. Sin descargas nuevas a FBM.
+- El nombre de cada equipo abre su detalle con estadísticas (partidos, clasificación y jugadores) reutilizando la vista de competición, con botón «‹ Volver a próximos partidos».
+
 ## v0.2.26b2 — Corrección «Illegal constructor» (beta)
 
 - La vista de próximos partidos se registra ahora como elemento personalizado (`fbm-next-matches-card`) y se crea con `document.createElement`; en la b1 se construía directamente sin registrar y el editor mostraba «Illegal constructor». Test de regresión del registro.

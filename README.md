@@ -6,7 +6,7 @@ FBM Card combines a Home Assistant integration and Lovelace cards for public FBM
 
 - Follow several groups; standings show green/red position arrows versus the previous comparable archived round, a trophy for the leader, ‹ › navigation through past rounds reconstructed from archived results and the followed team's row highlighted in amber (since v0.2.25).
 - Next-match sensor and calendar per followed group, plus an `fbm_match_finished` event for automations (since v0.2.25). Archived data only, no extra FBM downloads.
-- **Upcoming matches card** (card type **Próximos partidos**, since v0.2.26): the next match of every followed team in one card, ordered by kick-off, with round, date and time, crests, venue linked to Maps and the followed team highlighted in amber. Minimal YAML:
+- **Upcoming matches card** (card type **Próximos partidos**, since v0.2.26): the next match of every followed team in one card, ordered by kick-off, with round, date and time, crests, venue linked to Maps and the followed team marked in amber. Tapping a team name opens its team detail (matches, standings and players) with a back button to the list. Minimal YAML:
 
   ```yaml
   type: custom:fbm-card
@@ -45,7 +45,7 @@ Al confirmar el seguimiento de una competición, se activa su sincronización au
 - Seguir varios grupos y consultar clasificaciones, jornadas, enfrentamientos y resultados oficiales.
 - Ver la forma de un equipo de un vistazo: últimos cinco resultados, racha, medias de puntos y gráfico por jornada (desde v0.2.24).
 - Sensor de próximo partido y calendario por grupo seguido, con evento `fbm_match_finished` para automatizaciones (desde v0.2.25). Solo datos archivados.
-- **Tarjeta de próximos partidos** (tipo **Próximos partidos** del editor, desde v0.2.26): el próximo partido de todos los equipos seguidos en una sola tarjeta, ordenados por fecha y hora, con jornada, escudos, pabellón enlazado a Maps y el equipo seguido resaltado en ámbar. Editor visual de título, idioma y sensor; YAML mínimo:
+- **Tarjeta de próximos partidos** (tipo **Próximos partidos** del editor, desde v0.2.26): el próximo partido de todos los equipos seguidos en una sola tarjeta, ordenados por fecha y hora, con jornada, escudos, pabellón enlazado a Maps y el equipo seguido marcado en ámbar. Al tocar el nombre de un equipo se abre su detalle (partidos, clasificación y jugadores) con botón de vuelta a la lista. Editor visual de título, idioma y sensor; YAML mínimo:
 
   ```yaml
   type: custom:fbm-card

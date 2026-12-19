@@ -71,7 +71,7 @@ test("next matches card lists every followed team sorted by kick-off", () => {
           "2026-12-19T13:45:00+01:00")),
     ]}}}};
   const boxes = walk(card._nextMatchesView.shadowRoot,
-    x => (x.className || "").includes("fbm-fixture fbm-current-team"));
+    x => (x.className || "").includes("fbm-fixture fbm-next-fixture"));
   assert.equal(boxes.length, 2);  // no-next-match group skipped
   assert.match(texts(boxes[0]).join(" "), /PINTOBASKET NEGRO/);
   assert.match(texts(boxes[0]).join(" "), /Jornada 9/);
@@ -79,7 +79,7 @@ test("next matches card lists every followed team sorted by kick-off", () => {
   assert.match(texts(boxes[0]).join(" "), /GRUPO 16/);
   assert.equal(walk(boxes[0], x => x.tagName === "img").length, 2);
   const followed = walk(boxes[0],
-    x => x.className === "fbm-next-followed");
+    x => (x.className || "").includes("fbm-next-followed"));
   assert.equal(followed.length, 1);
   assert.match(followed[0].textContent, /PINTOBASKET NEGRO/);
   const link = walk(boxes[0], x => x.tagName === "a")[0];
@@ -128,4 +128,54 @@ test("next matches editor offers title, language and sensor only", () => {
   assert.match(labels, /Sensor de competiciones/);
   assert.match(labels, /todos los equipos seguidos/);
   assert.doesNotMatch(labels, /Competición inicial/);
+});
+
+test("next matches: no amber block, team names open team detail", async () => {
+  const {registry} = load();
+  const card = new (registry.get("fbm-card"))();
+  card.setConfig({modo_experimental: true, tipo_tarjeta: "proximos"});
+  const g = group("GRUPO EGIDO PINTOBASKET NEGRO",
+    match("BALONCESTO ARISTOS B", "GRUPO EGIDO PINTOBASKET NEGRO",
+      "2026-12-19T13:45:00+01:00",
+      {escudo_local: undefined, escudo_visitante: undefined,
+       img_local: "data:image/png;base64,iVBORw0KGgo="}));
+  g.ranking = [
+    {id: "aristos", equipo: "BALONCESTO ARISTOS B"},
+    {id: "pinto", equipo: "GRUPO EGIDO PINTOBASKET NEGRO"}];
+  const calls = [];
+  card.hass = {language: "es",
+    callWS: async msg => { calls.push(msg.type);
+      if (msg.type === "fbm/client/entries") return {entries: ["e1"]};
+      if (msg.type === "fbm/competition/team_snapshot")
+        return {fixtures: {escudos: {
+          "GRUPO EGIDO PINTOBASKET NEGRO":
+            "data:image/png;base64,iVBORw0KGgo="}}};
+      return {jugadores: [], partidos: [], escudos: {}}; },
+    states: {"sensor.competiciones": {state: "1",
+      attributes: {groups: [g]}}}};
+  const view = card._nextMatchesView;
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  const boxes = walk(view.shadowRoot,
+    x => x.className === "fbm-fixture fbm-next-fixture");
+  assert.equal(boxes.length, 1);
+  // Regression: the whole match block must not carry the amber
+  // followed-row background class.
+  assert.doesNotMatch(boxes[0].className, /fbm-current-team/);
+  // Crests: inline img_local plus archived crest loaded over WS.
+  const imgs = walk(boxes[0], x => x.tagName === "img");
+  assert.equal(imgs.length, 2);
+  assert.ok(calls.includes("fbm/competition/team_snapshot"));
+  // Both team names are buttons opening the existing team detail.
+  const buttons = walk(boxes[0], x => x.tagName === "button");
+  assert.equal(buttons.length, 2);
+  buttons[0].listeners.click();
+  assert.ok(view._detail instanceof registry.get("fbm-competition-card"));
+  assert.equal(view._detail._teamId, "aristos");
+  const back = walk(view.shadowRoot,
+    x => x.textContent === "‹ Volver a próximos partidos");
+  assert.equal(back.length, 1);
+  back[0].listeners.click();
+  assert.equal(view._detail, null);
+  assert.match(texts(view.shadowRoot).join(" "), /ARISTOS B/);
 });
