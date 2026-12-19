@@ -178,5 +178,7 @@ test("followed team row is highlighted in every standings table", () => {
   // since rows come from the same round navigation).
   assert.match(source, /pinned\?\.id && team\.id === pinned\.id/);
   assert.match(source, /fbmCrestKey\(team\.equipo\) === fbmCrestKey\(followedName\)/);
-  assert.equal((source.match(/group\.followed_team \|\| group\.team_name/g) || []).length, 2);
+  // Third use: the "Próximos partidos" card (v0.2.26) highlights each
+  // followed team the same way.
+  assert.equal((source.match(/group\.followed_team \|\| group\.team_name/g) || []).length, 3);
 });

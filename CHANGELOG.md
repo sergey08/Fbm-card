@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.26b1 — Tarjeta de próximos partidos (beta)
+
+- El tipo «Próximos partidos» muestra ahora el próximo partido de todos los equipos seguidos (antes, la agenda de una sola competición), ordenados por fecha y hora, con jornada, escudos, competición/grupo/fase y pabellón enlazado a Maps; equipo seguido resaltado en ámbar y estado vacío claro. Editor visual de título, idioma y sensor.
+- Los atributos del próximo partido (sensor y `sensor.competiciones`) incluyen ahora las referencias de escudo de local y visitante, de forma compatible.
+
 ## v0.2.25 — Próximo partido, flechas e inglés
 
 - Sensor de próximo partido y calendario por grupo seguido (rival, jornada, pabellón, dirección y enlace a Maps), con evento `fbm_match_finished` al finalizar un partido con marcador. Solo datos archivados, sin descargas nuevas.

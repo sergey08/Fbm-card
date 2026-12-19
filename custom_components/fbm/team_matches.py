@@ -105,6 +105,12 @@ def _public_match(match: dict, team_name: str) -> dict:
                   if isinstance(score, dict)
                   and type(score.get("local")) is int
                   and type(score.get("visitante")) is int else None),
+        # Crest references for cards; bounded strings only, the card
+        # validates them before rendering (same fields as fixtures).
+        **{key: match[key] for key in
+           ("escudo_local", "escudo_visitante", "img_local", "img_visitante")
+           if isinstance(match.get(key), str)
+           and 0 < len(match[key]) <= 1024},
     }
 
 
